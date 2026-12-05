@@ -23,6 +23,7 @@ import { seasonPrizes, leagueScale } from './prizes'
 import { NATIONAL_ONLY, ATHLETIC, P_DOMESTIC_LOW, allowedFor, lowTier, flagOfClub, natWeight, skipForeignLow } from './policy'
 import { ensureFacilities, facOf, upgradeFacility, relegationPenalty, aiInvestFacilities, focusInvest, trainMonthly, trainSeason, trainVeteranRelief, academyIntake, FAC_LABEL } from './facilities'
 import { roundMoney, marketValue, capValues } from './value'
+import { rollAcademy, ACADEMY_Q, seeded } from './academy'
 
 // la partida empieza el lunes siguiente a la final del Mundial 2026: tres semanas y media de mercado y pretemporada
 // (tres amistosos) antes de que arranquen las ligas
@@ -2214,6 +2215,7 @@ export function ensureAcademy(st, reuse = null) {
   const gone = st.academy.season != null ? st.academy.list.map((p) => p.name) : []
   st.academy.list = []
   st.academy.season = st.seasonYear
+  st.academy.q = ACADEMY_Q
   const pools = reuse?.pools || namePools(st)
   const ctx = reuse?.ctx || youthContext(st, pools)
   st.youthSeq = st.youthSeq || 0
@@ -2245,6 +2247,33 @@ export function ensureAcademy(st, reuse = null) {
     })
   }
   return st.academy
+}
+// Partidas de antes: la hornada de este año se hizo con la fórmula vieja (en un club modesto, aunque tuviera 8 estrellas,
+// llegaban chavales de 35 de media y 45-65 de potencial). Se vuelve a calcular la calidad de cada canterano con la de ahora
+// y se queda con lo mejor de las dos (nadie empeora); el nombre, la edad y la demarcación no cambian. Una sola vez.
+export function upgradeAcademy(st) {
+  const ac = st?.academy
+  const c = userClub(st)
+  if (!ac || !c || ac.club !== c.id || ac.q === ACADEMY_Q) return 0
+  const base = Math.round(ratingValue(st, c.id))
+  const stars = facOf(st, c.id).youth
+  let n = 0
+  for (const p of ac.list || []) {
+    const r = rollAcademy({ base, stars, age: p.age, rng: seeded((Number(String(p.id).replace(/\D/g, '')) || 7) * 31 + st.seasonYear) })
+    const hi = Math.max(p.pot?.[1] ?? p.ovr, r.hi)
+    const ovr = Math.min(hi, Math.max(p.ovr, r.ovr))
+    if (hi === p.pot?.[1] && ovr === p.ovr) continue
+    const d = ovr - p.ovr
+    if (d && p.attrs) for (const k of Object.keys(p.attrs)) p.attrs[k] = clamp(Math.round(p.attrs[k] + d), 20, 95)
+    p.ovr = ovr
+    p.prevOvr = ovr
+    p.pot = [Math.max(ovr, hi - 6), hi]
+    p.value = marketValue(p)
+    n++
+  }
+  ac.list.sort((a, b) => b.pot[1] - a.pot[1] || b.ovr - a.ovr)
+  ac.q = ACADEMY_Q
+  return n
 }
 export const ACADEMY_MAX_SQUAD = 32
 // Precio por subir a un canterano: según su media y, sobre todo, su potencial (de unos miles de euros a varios
@@ -2378,11 +2407,9 @@ function makeYouth(st, club, pos, pools, seq, { academy = false, ctx = null, won
   const tal = ctx.talent(nat)
   let age, ovr, hi
   if (academy) {
+    // tu cantera: mandan las estrellas (iguales para todos los clubes) y algo el nivel del club (academy.js)
     age = randInt(15, 17)
-    ovr = clamp(base - randInt(18, 28) + Math.round((stars - 5) * 1.2), 35, 80)
-    hi = clamp(ovr + randInt(9, 24) + Math.round((stars - 5) * 1.3), ovr, 92)
-    if (rand() < 0.0045 * stars) hi = clamp(hi + randInt(6, 12), ovr, 95)
-    if (rand() < 0.002 * tal) { hi = Math.max(hi, randInt(80, 88)); ovr = Math.min(Math.max(ovr, randInt(46, 56)), hi) }
+    ;({ ovr, hi } = rollAcademy({ base, stars, age, tal }))
   } else {
     // nuevos talentos del mundo: los más jóvenes llegan más verdes y con más margen; las grandes canteras sacan
     // mejores jugadores, pero las joyas (y alguna figura generacional) pueden salir en cualquier club

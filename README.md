@@ -622,6 +622,17 @@ también el grupo.
   wonderkid de 15 o 16 años con potencial de 85 a 93), también a la cantera de un equipo flojo: un 5,5 % de las
   temporadas con 1 estrella y un 10 % con 10 (en las grandes canteras ya llegan chavales de ese nivel); el mensaje de la
   cantera avisa («¡hay una joya!»).
+- **Calidad de la cantera (5 dic)** (`src/game/academy.js`, `rollAcademy`): mandan las **estrellas**, que valen lo
+  mismo en cualquier club, y un poco el nivel del club (los grandes atraen a los mejores chavales). El potencial medio
+  de una hornada es 52 + 3 por estrella + 0,3 por cada punto de media del club por encima de 62 (o menos por debajo);
+  cada chaval sale entre 9 por debajo y 9 por encima (más alguna joya) y llega con una media de 22-26 puntos menos que
+  su potencial (más lejos cuanto más joven). Con 8 estrellas, en un club de Tercera Federación (media 52) llegan con
+  media 41-54 y potencial 68-79 (antes 35-37 y 50-63, aunque tuviera 8 estrellas: dependía casi solo del nivel del
+  club); con 10, media 47-61 y potencial 75-85. En un grande (media 84) queda como antes (8★: potencial 78-88). En
+  Instalaciones, la tarjeta de la cantera dice lo que suele llegar a tu club con tus estrellas y con la siguiente
+  (`cantera-previsto`). Las hornadas hechas con la fórmula de antes se mejoran al cargar la partida (`upgradeAcademy`
+  en `prepareSave`: cada canterano se queda con lo mejor de las dos fórmulas; el nombre, la edad y la demarcación no
+  cambian; una sola vez, `academy.q`). Los nuevos talentos de los clubes de la CPU no cambian.
 - **Premios de fin de temporada** (`src/game/prizes.js`): al acabar la temporada **todos los clubes** cobran premios
   que van **directos al presupuesto de fichajes** (el tuyo, en ese momento; los de la CPU, al empezar la siguiente):
   - **Liga**: según el **puesto final** (en las categorías por grupos, dentro del grupo) y el **nivel de la

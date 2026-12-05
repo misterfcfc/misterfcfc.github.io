@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import {
   SAVE_KEY, refreshBaseNames, fixPlayerBirths, addFreeAgents, ensureAcademy, newCareer, standings, currentTable, nextUserFixture, advanceUntilEvent, fixLineup, simulateFixture, createLiveMatch,
   playUserDay, startNextSeason, sameDayFixtures, leaguePos, ensureSeasonPrizes, ensurePreseason, unstickUserFixture, repairSeasonEnd,
-  markExtraTimeGoals, capValues,
+  markExtraTimeGoals, capValues, upgradeAcademy,
 } from './game/career'
 import { simulateToEnd, matchResult } from './game/engine'
 import { removeItem, setItem, getItem } from './lib/storage'
@@ -39,6 +39,8 @@ function prepareSave(raw) {
   try { fixPlayerBirths(s) } catch (e) { console.warn('Edades', e) }
   try { addFreeAgents(s) } catch { /* sin agentes libres nuevos: la partida se carga igual */ }
   try { ensureFacilities(s); ensureAcademy(s) } catch (e) { console.warn('Instalaciones', e) }
+  // canteranos de este año hechos con la fórmula de antes (en los clubes modestos salían muy flojos): academy.js
+  try { upgradeAcademy(s) } catch (e) { console.warn('Cantera', e) }
   try { ensureNations(s); addMissingSeasonComps(s) } catch (e) { console.warn('Selecciones y copas', e) }
   try { upgradeSeasonCups(s) } catch (e) { console.warn('Formato de las copas', e) }
   try { repairSeasonEnd(s) } catch (e) { console.warn('Cierre de temporada', e) }

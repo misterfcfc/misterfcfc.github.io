@@ -6,6 +6,8 @@ import { PageTitle, Card, Button, PosBadge, Flag, RatingBadge, Empty, cx } from 
 import { FAC_MAX, FAC_LABEL, FAC_COST, RELEGATION_LOSS, upgradeCost, academyIntake } from '../game/facilities'
 import { upgradeUserFacility, promoteProspect, ensureAcademy, squadOf, ACADEMY_MAX_SQUAD, academyFee, COUNTRIES } from '../game/career'
 import { money } from '../game/utils'
+import { ratingValue } from '../game/world/squads'
+import { academyOutlook } from '../game/academy'
 
 const STAR = 'M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z'
 export function Stars({ n, max = FAC_MAX, size = 'w-4 h-4', className }) {
@@ -25,6 +27,17 @@ const ICON = {
 const EFFECT = {
   train: (n) => `Los jugadores progresan al ${Math.round((0.7 + 0.06 * n) * 100)} % del ritmo normal${n >= 8 ? ' y los veteranos pierden nivel más despacio' : ''}.`,
   youth: (n) => `${academyIntake(n)} canteranos nuevos cada temporada (la cantera se renueva entera cada año), con más calidad y potencial cuantas más estrellas.`,
+}
+// Lo que suele llegar a tu cantera con estas estrellas y con la siguiente (sin contar las joyas): academy.js
+function YouthOutlook({ base, stars }) {
+  const now = academyOutlook(base, stars)
+  const next = stars < FAC_MAX ? academyOutlook(base, stars + 1) : null
+  return (
+    <div data-testid="cantera-previsto" className="rounded-2xl bg-surface-900/60 border border-border-default px-3 py-2 text-[12px] leading-snug text-text-secondary">
+      <div>Suelen llegar con <b className="text-text-primary whitespace-nowrap">potencial {now.pot[0]}-{now.pot[1]}</b> y <b className="text-text-primary whitespace-nowrap">media {now.ovr[0]}-{now.ovr[1]}</b>, y de vez en cuando una joya.</div>
+      {next && <div className="text-text-muted mt-0.5">Con {stars + 1} estrellas: <span className="whitespace-nowrap">potencial {next.pot[0]}-{next.pot[1]}</span>.</div>}
+    </div>
+  )
 }
 
 // Lo que cuesta cada estrella, en columna (el mismo precio para todos los clubes)
@@ -48,7 +61,7 @@ function PriceList() {
   )
 }
 
-function FacilityCard({ k, stars, budget, cost, onUpgrade }) {
+function FacilityCard({ k, stars, budget, cost, onUpgrade, base }) {
   const maxed = stars >= FAC_MAX
   const afford = budget >= cost
   return (
@@ -62,6 +75,7 @@ function FacilityCard({ k, stars, budget, cost, onUpgrade }) {
       </div>
       <Stars n={stars} size="w-[22px] h-[22px]" className="justify-between" />
       <p className="text-[12.5px] text-text-secondary leading-snug">{EFFECT[k](stars)}</p>
+      {k === 'youth' && base != null && <YouthOutlook base={base} stars={stars} />}
       {maxed ? (
         <div className="rounded-2xl bg-accent-gold/10 text-accent-gold text-sm font-semibold text-center py-2.5">¡Al máximo!</div>
       ) : (
@@ -87,6 +101,7 @@ export default function Facilities() {
   useEffect(() => { if (confirm) confirmRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }, [confirm])
   const list = (state.academy?.club === c.id ? state.academy.list : []).slice().sort((a, b) => b.pot[1] - a.pot[1] || b.ovr - a.ovr)
   const squadN = squadOf(state, c.id).length
+  const clubBase = Math.round(ratingValue(state, c.id))
   const upgrade = (k) => {
     const r = actSync((s) => upgradeUserFacility(s, k))
     setConfirm(null)
@@ -102,7 +117,7 @@ export default function Facilities() {
     <div className="max-w-5xl mx-auto px-4 pb-8">
       <PageTitle sub={`${c.name} · presupuesto de fichajes ${money(c.transferBudget)}`}>Instalaciones</PageTitle>
       <div className="grid sm:grid-cols-2 gap-4">
-        {['train', 'youth'].map((k) => <FacilityCard key={k} k={k} stars={fac[k]} budget={c.transferBudget} cost={upgradeCost(fac[k], state, c.id)} onUpgrade={() => setConfirm(k)} />)}
+        {['train', 'youth'].map((k) => <FacilityCard key={k} k={k} stars={fac[k]} budget={c.transferBudget} cost={upgradeCost(fac[k], state, c.id)} onUpgrade={() => setConfirm(k)} base={clubBase} />)}
       </div>
       {confirm && (
         <div ref={confirmRef} data-testid="confirmar-mejora" className="scroll-mb-28 scroll-mt-20 mt-4 rounded-3xl border border-accent/40 bg-accent/[0.06] p-4 flex flex-wrap items-center gap-3">
