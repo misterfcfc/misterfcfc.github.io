@@ -22,6 +22,7 @@ import { reportIssue, safeStep } from './issues'
 import { seasonPrizes, leagueScale } from './prizes'
 import { NATIONAL_ONLY, ATHLETIC, P_DOMESTIC_LOW, allowedFor, lowTier, flagOfClub, natWeight, skipForeignLow } from './policy'
 import { ensureFacilities, facOf, upgradeFacility, relegationPenalty, aiInvestFacilities, focusInvest, trainMonthly, trainSeason, trainVeteranRelief, academyIntake, FAC_LABEL } from './facilities'
+import { roundMoney, marketValue, capValues } from './value'
 
 // la partida empieza el lunes siguiente a la final del Mundial 2026: tres semanas y media de mercado y pretemporada
 // (tres amistosos) antes de que arranquen las ligas
@@ -78,12 +79,8 @@ function clauseFor(p, rep) {
   if (rep >= 5 && p.ovr >= 86) c = Math.max(c, 1e9)
   return roundMoney(c)
 }
-export function roundMoney(v) {
-  if (v >= 1e8) return Math.round(v / 5e6) * 5e6
-  if (v >= 1e7) return Math.round(v / 1e6) * 1e6
-  if (v >= 1e6) return Math.round(v / 1e5) * 1e5
-  return Math.round(v / 1e4) * 1e4
-}
+// (el redondeo del dinero vive en value.js, con el valor de mercado de los jugadores)
+export { roundMoney, marketValue, capValues }
 
 export function teamStrength(st, clubId) {
   // selecciones: su convocatoria
@@ -350,6 +347,9 @@ export function newCareer({ clubId, managerName }) {
   // agentes libres reales (sin club)
   for (const p of baseFreeAgents()) if (!st.players[p.id]) st.players[p.id] = makePlayer(p, START_DATE, 1)
   dynamicPotentials(st)
+  // los valores reales se quedan, salvo los que pasan de lo que le corresponde a cada uno (las estrellas y los jóvenes
+  // de los datos costaban hasta 220 M): value.js
+  capValues(st)
   st.popTarget = Object.keys(st.players).length
   for (const p of squadOf(st, clubId)) p.scouted = true
   ensureFacilities(st)
@@ -1307,7 +1307,7 @@ function monthlyDevelopment(st) {
         pushInbox(st, { from: 'Cuerpo técnico', kind: 'scout', subject: `${p.short} progresa adecuadamente`, body: `${p.name} ha mejorado notablemente en los entrenamientos. Su media sube hasta ${p.ovr}.`, link: { page: 'player', pid: p.id } })
         p.prevOvr = p.ovr
       }
-      p.value = roundMoney(p.value * 1.06)
+      p.value = Math.min(marketValue(p), roundMoney(p.value * 1.06))
     }
   }
 }
@@ -1328,8 +1328,10 @@ export function askingPrice(st, pid, knownRank = null) {
   const c = st.clubs[p.club]
   // (la IA, que mira cientos de jugadores al día, pasa el puesto ya calculado: ordenar la plantilla cada vez era lento)
   const rank = knownRank ?? squadOf(st, p.club).sort((a, b) => b.ovr - a.ovr).findIndex((x) => x.id === pid)
-  let mult = rank < 3 ? 1.65 : rank < 8 ? 1.4 : rank < 14 ? 1.18 : 0.98
-  if (c && ((c.rep >= 5 && rank < 5) || (c.rep === 4 && rank < 2))) mult *= 1.45 // estrellas: precio prohibitivo, pero se pueden comprar
+  // (entre clubes de la CPU; tú pagas su valor de mercado). Como mucho 1,6 veces su valor: antes llegaba a 2,4 y en
+  // «Últimos traspasos» salían jugadores de 50 M vendidos por 120 M
+  let mult = rank < 3 ? 1.35 : rank < 8 ? 1.2 : rank < 14 ? 1.08 : 0.95
+  if (c && ((c.rep >= 5 && rank < 5) || (c.rep === 4 && rank < 2))) mult *= 1.2 // estrellas: más caras, pero se pueden comprar
   const left = p.contract - seasonEndYear(st)
   if (left <= 0) mult *= 0.55; else if (left === 1) mult *= 0.85
   if (p.age >= 31) mult *= 0.85
@@ -2293,7 +2295,7 @@ function ageAcademy(st) {
     p.age = ageAt(p.birth, st.date)
     const g = Math.round(Math.max(0, p.pot[1] - p.ovr) * 0.22 * trainSeason(st, st.clubId) + rand() * 1.5)
     p.ovr = clamp(p.ovr + g, 35, p.pot[1])
-    p.value = roundMoney(Math.max(1e5, Math.exp((p.ovr - 68) * 0.235) * 1e6 * 2.2))
+    p.value = marketValue(p)
   }
 }
 
@@ -2402,16 +2404,19 @@ function makeYouth(st, club, pos, pools, seq, { academy = false, ctx = null, won
   const mo = randInt(1, 12), dd = randInt(1, 28)
   const birth = `${Number(st.date.slice(0, 4)) - age - (mo > cm || (mo === cm && dd > cd) ? 1 : 0)}-${String(mo).padStart(2, '0')}-${String(dd).padStart(2, '0')}`
   const id = 90000000 + seq
-  const value = roundMoney(Math.max(1e5, Math.exp((ovr - 68) * 0.235) * 1e6 * 2.2))
+  // el sueldo se calcula como siempre; el valor de mercado, con value.js (edad y potencial), al final
+  const wage = roundMoney(Math.max(2e4, Math.exp((ovr - 68) * 0.235) * 1e6 * 2.2 * 0.08))
   const g = POS_GROUP[pos]
   const attr = (b) => clamp(Math.round(ovr + b + randInt(-6, 6)), 20, 95)
   const [h0, h1] = HEIGHT[pos] || [166, 189]
-  return {
+  const out = {
     id, name, short: last, pos, nat, flag, birth, num: 0, height: randInt(h0, h1),
-    foot: rand() < (LEFTY.has(pos) ? 0.6 : 0.22) ? 'Izquierdo' : 'Derecho', value, wage: roundMoney(Math.max(2e4, value * 0.08)), contract: Y + 3, ovr, pot: [Math.max(ovr, hi - 6), hi], club: club.id,
+    foot: rand() < (LEFTY.has(pos) ? 0.6 : 0.22) ? 'Izquierdo' : 'Derecho', value: 0, wage, contract: Y + 3, ovr, pot: [Math.max(ovr, hi - 6), hi], club: club.id,
     attrs: { ATA: attr(g === 'FW' ? 6 : g === 'DF' ? -14 : 0), TEC: attr(g === 'MF' ? 4 : 0), TAC: attr(0), DEF: attr(g === 'DF' ? 8 : g === 'FW' ? -18 : -4), CRE: attr(g === 'MF' ? 6 : -2) },
     age: ageAt(birth, st.date), fitness: 100, morale: 75, injury: null, susp: 0, yAcc: 0, stats: blankStats(), clause: 0, scouted: club.id === st.clubId, joined: null, prevOvr: ovr, ...(academy ? { youth: true } : { gen: Y }),
   }
+  out.value = marketValue(out)
+  return out
 }
 // Demarcación que más falta en una plantilla (con algo de azar para las promesas del año)
 function posNeed(sq, random = false) {
@@ -2640,8 +2645,9 @@ export function startNextSeason(st) {
       p.pot = [p.ovr, p.ovr]
     } else if (p.age <= 27 && p.ovr < p.pot[1]) p.ovr = Math.min(p.pot[1], p.ovr + randInt(0, 2))
     p.pot = [Math.max(p.pot[0], p.ovr), Math.max(p.pot[1], p.ovr)]
-    const ageF = p.age <= 21 ? 2.2 : p.age <= 24 ? 1.5 : p.age <= 27 ? 1.1 : p.age <= 30 ? 0.85 : 0.5
-    p.value = roundMoney(Math.max(5e4, Math.exp((p.ovr - 68) * 0.235) * 1e6 * ageF * (p.pos === 'PO' ? 0.6 : 1)))
+    // valor de mercado según media, edad y potencial (value.js). Antes crecía igual por cada punto de media y los
+    // jóvenes valían el doble: un chaval con 95 de media llegaba a 1.255 M
+    p.value = marketValue(p)
     p.stats = blankStats()
     p.yAcc = 0; p.susp = 0; p.fitness = 100; p.prevOvr = p.ovr
     if (p.club && p.contract < y + 1) {

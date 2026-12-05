@@ -342,6 +342,19 @@ también el grupo.
   salarios, cláusulas ni contratos a la vista). Muy de vez en cuando (1 de cada 10, `EXTRA_ASK_CHANCE`) el club sube el
   precio unos millones —proporcional al jugador y **nunca más de 10 M€**— y decides si lo pagas o lo dejas; esa subida
   se decide una vez por jugador (45 días), así que volver a abrir la ficha no la cambia. Ojeo de jugadores.
+- **Valor de mercado (5 dic)** (`src/game/value.js`, `marketValue`): lo que cuesta cada jugador depende de su media,
+  su edad, su potencial (solo hasta los 23 años) y su puesto (los porteros, un 40 % menos). Hasta 80 de media sube como
+  antes (×1,27 por punto: 70 → 1,8 M, 75 → 5,7 M, 80 → 18,5 M con 25-27 años); por encima, cada punto vale cada vez
+  menos (85 → 50 M, 88 → 76 M, 90 → 92 M, 95 → 123 M) y hay un techo (nadie llega a 200 M; en la práctica, los mejores
+  del mundo cuestan de 100 a 130 M y los grandes los pueden pagar). Los jóvenes valen un 10 % más que uno de 25-27 años
+  de su media, y algo más si tienen mucho potencial (como mucho un 56 % más); antes valían el doble y, con la subida de
+  media de cada verano, en la segunda temporada había chavales de 1.255 M y 186 jugadores de más de 100 M (ahora 40,
+  ninguno de más de 130 M). De los 28 años en adelante valen cada vez menos. Al empezar se quedan los valores reales,
+  salvo los que pasan de lo que les corresponde (Lamine Yamal 220 M → 105 M, Haaland 220 M → 100 M, Olise 180 M → 68 M,
+  Cubarsí 100 M → 63 M); las partidas de antes se corrigen al cargarlas (`capValues` en `prepareSave`: solo baja
+  precios, nunca los sube). Cuando un joven mejora durante la temporada su valor sube un 6 % por punto, sin pasar de lo
+  que le corresponde. Entre clubes de la CPU se paga como mucho 1,6 veces el valor (antes 2,4: salían jugadores de 50 M
+  vendidos por 120 M); en un verano simulado hay unos 16 traspasos de más de 50 M y el más caro ronda los 85 M.
 - **Ventas directas**: en la ficha de tus jugadores sale **«Vender · X»** y se vende en el acto (no
   hay «poner a la venta» ni esperar ofertas, y tampoco «dejar libre»). Lo compra un club que pueda pagarlo y al que le
   encaje por nivel (más o menos la mitad de las veces de tu país, un tercio de tu confederación y el resto de más lejos)

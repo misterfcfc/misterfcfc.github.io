@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import {
   SAVE_KEY, refreshBaseNames, fixPlayerBirths, addFreeAgents, ensureAcademy, newCareer, standings, currentTable, nextUserFixture, advanceUntilEvent, fixLineup, simulateFixture, createLiveMatch,
   playUserDay, startNextSeason, sameDayFixtures, leaguePos, ensureSeasonPrizes, ensurePreseason, unstickUserFixture, repairSeasonEnd,
-  markExtraTimeGoals,
+  markExtraTimeGoals, capValues,
 } from './game/career'
 import { simulateToEnd, matchResult } from './game/engine'
 import { removeItem, setItem, getItem } from './lib/storage'
@@ -45,6 +45,8 @@ function prepareSave(raw) {
   try { ensureSeasonPrizes(s) } catch (e) { console.warn('Premios de la temporada', e) }
   try { ensurePreseason(s) } catch (e) { console.warn('Pretemporada', e) }
   try { markExtraTimeGoals(s) } catch (e) { console.warn('Goles en la prórroga', e) }
+  // precios de mercado: las partidas de antes tenían estrellas y jóvenes de 200 a 1.255 M (value.js)
+  try { capValues(s) } catch (e) { console.warn('Valores de mercado', e) }
   return s
 }
 async function loadSave() {

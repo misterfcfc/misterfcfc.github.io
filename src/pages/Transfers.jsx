@@ -29,7 +29,7 @@ const OVR_BANDS = [
   { value: '70-79', label: 'Media: 70 a 79', lo: 70, hi: 79 },
   { value: '80-99', label: 'Media: 80 o más', lo: 80, hi: 99 },
 ]
-const PRICES = [0, 50e3, 100e3, 250e3, 500e3, 1e6, 3e6, 5e6, 10e6, 20e6, 40e6, 70e6, 120e6]
+const PRICES = [0, 50e3, 100e3, 250e3, 500e3, 1e6, 3e6, 5e6, 10e6, 20e6, 40e6, 60e6, 90e6]
 
 function Market() {
   const { state, openPlayer, setModal, actSync } = useGame()
