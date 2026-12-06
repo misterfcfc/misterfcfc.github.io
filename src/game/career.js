@@ -1988,7 +1988,7 @@ function seasonEnd(st) {
     safeStep(`palmarés ${id}`, () => {
       const top = compLeaders(st, id, 'goals', 1)[0]
       const h = st.honours[id] || (st.honours[id] = [])
-      h.push({ season: label, champion: comp.champion, champions: comp.champions?.filter((x) => x != null), top: top ? { pid: top.p.id, name: top.p.name, club: top.p.club, n: top.g } : null })
+      h.push({ season: label, champion: comp.champion, champions: comp.champions?.filter((x) => x != null), groupChampions: comp.groupChampions?.filter((x) => x != null), top: top ? { pid: top.p.id, name: top.p.name, club: top.p.club, n: top.g } : null })
     })
   }
   safeStep('premios individuales', () => seasonAwards(st, label))

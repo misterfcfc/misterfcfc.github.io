@@ -11,6 +11,7 @@ import { fmtDateWeek, fmtDateShort, goalMinute } from '../game/utils'
 import { CONFEDERATIONS } from '../game/world/data'
 import { cupIdsOf } from '../game/world/cups'
 import { tieInfo } from '../modals/TieModal'
+import { competitionHistory } from '../game/competitionHistory'
 
 const CONF_ORDER = ['UEFA', 'CONMEBOL', 'CONCACAF', 'AFC', 'CAF', 'OFC']
 const CONT_ORDER = ['UCL', 'UEL', 'UECL', 'LIB', 'SUD', 'CCC', 'AFC', 'CAF']
@@ -739,6 +740,32 @@ function Coefficients() {
   )
 }
 
+// Historial móvil: diez temporadas, sin inventar campeones cuando falta el dato o no se celebró una edición.
+function ChampionsHistory({ compId }) {
+  const { state, setModal } = useGame()
+  const rows = useMemo(() => competitionHistory(state, compId), [state, compId])
+  return (
+    <section className="rounded-3xl border border-border-default bg-surface-800 overflow-hidden" data-testid="historial-campeones">
+      <div className="px-4 py-4 border-b border-border-default">
+        <h2 className="font-heading font-bold text-lg text-text-primary">Últimos campeones</h2>
+        <p className="text-xs text-text-muted mt-1">Las últimas 10 temporadas finalizadas. El historial se actualiza con tu partida.</p>
+      </div>
+      {rows.map((r) => <div key={r.year} className="flex items-start gap-3 px-4 py-3 border-b border-border-default last:border-b-0" data-testid="campeon-temporada">
+        <span className="w-20 shrink-0 text-sm font-semibold text-text-secondary tabular-nums">{r.season}</span>
+        <div className="min-w-0 flex-1">
+          {r.ids.length ? r.ids.map((id) => <div key={id} className="flex items-center gap-2 py-0.5 min-w-0">
+            <Crest id={id} className="w-6 h-6" />
+            {state.clubs[id] ? <button type="button" onClick={() => setModal({ type: 'club', clubId: id })} className="text-left text-sm font-semibold text-text-primary break-words">{state.clubs[id].name}</button>
+              : <span className="text-sm text-text-muted">Equipo no disponible</span>}
+          </div>) : <span className="text-sm text-text-muted">Sin datos o sin edición</span>}
+          {r.source && <span className="block text-[10px] text-text-faint mt-0.5">{r.source === 'real' ? 'Historial real' : 'En tu partida'}</span>}
+        </div>
+      </div>)}
+      <p className="px-4 py-3 text-xs text-text-muted">Cuando una competición no se celebró o faltan datos, aparece sin campeón. En ligas con varios campeones se muestran todos los disponibles.</p>
+    </section>
+  )
+}
+
 export default function Competition({ tab }) {
   const { state, navigate, route } = useGame()
   const compId = route.params?.c && state.comps[route.params.c] && state.comps[route.params.c].kind !== 'friendly' ? route.params.c : userLeague(state)
@@ -758,11 +785,12 @@ export default function Competition({ tab }) {
         </span>
       </PageTitle>
       <Tabs className="mb-5" value={tab} onChange={(t) => go(t)} tabs={[
-        { id: 'clasificacion', label: comp?.kind === 'league' ? 'Clasificación' : 'Fases' }, { id: 'resultados', label: 'Jornadas' }, { id: 'goleadores', label: 'Goleadores' },
+        { id: 'clasificacion', label: comp?.kind === 'league' ? 'Clasificación' : 'Fases' }, { id: 'resultados', label: 'Jornadas' }, { id: 'goleadores', label: 'Goleadores' }, { id: 'campeones', label: 'Campeones' },
         ...(compId === userLeague(state) ? [{ id: 'estadisticas', label: 'Estadísticas' }] : []), { id: 'mundo', label: 'Mundo' }, { id: 'coeficientes', label: 'Coeficientes' },
       ]} />
       {tab === 'clasificacion' && comp && (comp.kind === 'league' ? <LeagueTables comp={comp} /> : <ContView comp={comp} />)}
       {tab === 'resultados' && comp && <Results key={compId} compId={compId} />}
+      {tab === 'campeones' && comp && <ChampionsHistory compId={compId} />}
       {tab === 'goleadores' && comp && (
         <div className="grid lg:grid-cols-2 gap-5">
           <ScorerList compId={compId} kind="goals" title={`Máximos goleadores · ${comp.short || comp.name}`} />
