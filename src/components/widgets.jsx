@@ -60,7 +60,7 @@ export function StandingRow({ row, isUser, zones, rows, onClick }) {
   const st = z && ZONE_STYLE[z.kind]
   return (
     <button type="button" onClick={onClick} className={cx('w-full grid grid-cols-[26px_1fr_22px_30px_22px_22px_22px_30px] gap-1 px-4 items-center text-left relative', isUser ? 'py-2.5 bg-accent/10' : 'py-2 hover:bg-surface-700/40')}>
-      <span className={cx('w-[22px] h-[22px] rounded-full text-[11px] font-heading font-bold flex items-center justify-center', isUser ? 'bg-accent text-on-accent' : 'text-text-muted', st && !isUser && 'ring-1 ring-inset', st && !isUser && st.ring)} title={z?.label}>{row.pos}</span>
+      <span className={cx('w-[22px] h-[22px] rounded-full text-[11px] font-heading font-bold flex items-center justify-center', st ? cx('ring-1 ring-inset', st.ring) : 'text-text-muted')} title={z?.label}>{row.pos}</span>
       <span className="flex items-center gap-2 min-w-0">
         <Crest id={row.id} className="w-5 h-5" />
         <span className={cx('text-xs truncate', isUser ? 'text-text-primary font-semibold' : 'text-text-body')}>{state.clubs[row.id]?.name}</span>

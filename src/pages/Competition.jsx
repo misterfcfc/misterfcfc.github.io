@@ -84,7 +84,7 @@ function TableView({ rows, zones, title, sub, compact }) {
             return (
               <tr key={r.id} onClick={() => setModal({ type: 'club', clubId: r.id })} className={cx('border-t border-border-default cursor-pointer transition-colors', isUser ? 'bg-accent/[0.07]' : 'hover:bg-surface-700/40')}>
                 <td className="pl-3 pr-1.5 sm:pl-4 sm:pr-2 py-2">
-                  <span title={z?.label} className={cx('w-7 h-7 rounded-full text-xs font-heading font-bold inline-flex items-center justify-center', isUser ? 'bg-accent text-on-accent' : st ? cx('ring-1 ring-inset', st.ring) : 'text-text-muted')}>{r.pos}</span>
+                  <span title={z?.label} className={cx('w-7 h-7 rounded-full text-xs font-heading font-bold inline-flex items-center justify-center', st ? cx('ring-1 ring-inset', st.ring) : 'text-text-muted')}>{r.pos}</span>
                 </td>
                 <td className="px-1.5 sm:px-2 py-2 w-full max-w-0"><div className="flex items-center gap-2 sm:gap-2.5 min-w-0"><Crest id={r.id} className="w-6 h-6" /><span className={cx('text-sm truncate', isUser ? 'font-bold text-text-primary' : 'text-text-body')}>{state.clubs[r.id]?.name}</span>{state.clubs[r.id]?.reserve && <span className="shrink-0 text-[9px] sm:text-[10px] font-semibold text-text-faint border border-border-strong rounded-full px-1 sm:px-1.5" title="Equipo filial: no puede ascender a la categoría de su primer equipo ni por encima">Filial</span>}{r.carry ? <span className="shrink-0 text-[10px] text-text-faint" title="Puntos arrastrados de la fase anterior">({r.carry})</span> : null}</div></td>
                 <td className="px-1.5 sm:px-2 py-2 text-center text-sm tabular-nums text-text-body">{r.pj}</td>
