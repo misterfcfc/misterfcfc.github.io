@@ -184,10 +184,8 @@ html { touch-action: manipulation; -webkit-tap-highlight-color: transparent; -we
 .rt-avg { --rt: #f7c04a; }
 .rt-below { --rt: #fb923c; }
 .rt-poor { --rt: #f87171; }
-/* Escudos que no se verían bien sobre el fondo del tema (contorno oscuro o de un color apagado en el oscuro: Liverpool,
-   Juventus…; casi blancos en el claro; lista en data/world/crest_tone.json): un trazo muy fino del color contrario
-   alrededor del escudo, solo en ese tema. Son cuatro sombras sin difuminar de medio píxel (arriba, abajo, izquierda y
-   derecha), que juntas dibujan el contorno. Se suma a los filtros de Tailwind del propio escudo (escala de grises…) */
+/* Trazo fino para los escudos elegidos en crest_tone.json: cuatro sombras sin difuminar de medio píxel.
+   Se conservan los filtros de Tailwind del propio escudo. */
 :root:not(.light) .crest-dk {
   filter: drop-shadow(0.5px 0 0 #fff) drop-shadow(-0.5px 0 0 #fff) drop-shadow(0 0.5px 0 #fff) drop-shadow(0 -0.5px 0 #fff) var(--tw-grayscale, ) var(--tw-drop-shadow, );
 }

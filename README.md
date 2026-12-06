@@ -881,16 +881,7 @@ también el grupo.
   Ciudad de Bolívar. `scripts/update_crests.py` rehace solo esos escudos (y los de fondo semitransparente) con el
   mismo proceso y la compresión de `compact_crests.py`, sin regenerar los 4.000. Club NXT lleva el escudo del Club
   Brugge (`CREST_ALIAS`; el de FotMob era su logotipo en un recuadro blanco).
-- **Escudos que no se ven bien sobre el fondo del tema** (6 dic): en el oscuro, los de contorno oscuro o de un color
-  apagado (Liverpool, Barcelona, Atlético, Manchester City…: el fondo es del color de la competición en un tono
-  profundo, y un escudo rojo sobre el fondo rojo de LaLiga o el morado de la Premier casi desaparece); en el claro, los
-  casi blancos (FC Lahti…). `fetch_world_assets.py` (`crest_tones()`) mira la franja exterior de cada escudo (y la de
-  sus huecos, 2 px a 96 px): si menos de la mitad llega a un contraste WCAG de 3 frente al fondo oscuro, va a la lista
-  `"d"` de `src/data/world/crest_tone.json` (unos 2.300); la `"l"` es la de antes (contraste de todo el escudo con el
-  fondo claro). Incluye los escudos propios de LaLiga (`assets.js`). `Crest()` les pone un **trazo muy fino** del color
-  contrario alrededor (clases `crest-dk`/`crest-lt` de `index.css`: cuatro sombras sin difuminar de medio píxel, que
-  juntas dibujan el contorno), solo en ese tema. Antes era un halo difuminado y solo en 24 escudos casi negros. Muchos
-  logos de FotMob ya traen su propio borde blanco (Juventus, Tottenham, Nottingham Forest): esos no lo necesitan.
+- **Trazo de los escudos**: por preferencia del usuario solo Liverpool, Tottenham y Nottingham Forest llevan el trazo blanco fino en el tema oscuro. `crest_tones()` conserva esta selección manual en `src/data/world/crest_tone.json`; no se añade automáticamente a otros equipos. Los bordes que forman parte de la propia imagen se conservan.
 - **Filiales**: usan el mismo escudo que su primer equipo (en `crest_urls.json` y `crests.json` aparecen como
   `"=<id del primer equipo>"` y se resuelven al pintar, así que también sirve para partidas guardadas) y los colores de
   su equipación. Excepciones con escudo propio real (`RESERVE_OWN_CREST` en `build_world.py`): Sevilla Atlético,

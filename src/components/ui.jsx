@@ -75,8 +75,7 @@ export function crestSrc(id) {
   if (src && src[0] === '=') src = CRESTS[src.slice(1)] || WORLD_CRESTS[src.slice(1)]
   return src || (id != null ? monogramCrest(id) : null)
 }
-// Escudos que no se verían bien sobre el fondo de un tema (contorno oscuro o apagado en el oscuro: Liverpool,
-// Barcelona…; casi blancos en el claro: FC Lahti…): un trazo muy fino alrededor, solo en ese tema (index.css)
+// Trazo fino solo para los escudos elegidos: Liverpool, Tottenham y Nottingham Forest (index.css).
 const TONE_DARK = new Set(CREST_TONE.d || [])
 const TONE_LIGHT = new Set(CREST_TONE.l || [])
 function crestTone(id) {

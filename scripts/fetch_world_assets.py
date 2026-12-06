@@ -335,63 +335,15 @@ TONE_OUT = os.path.join(ROOT, "src", "data", "world", "crest_tone.json")
 
 
 def crest_tones(crests):
-    """Escudos que no se verían bien sobre el fondo de uno de los temas: src/data/world/crest_tone.json {"d": [ids],
-    "l": [ids]}. Crest() les pone un trazo muy fino del color contrario alrededor, solo en ese tema.
+    """El trazo fino solo se aplica a Liverpool, Tottenham y Nottingham Forest.
 
-    · "d" (tema oscuro: fondos del color de la competición en un tono profundo): escudos cuyo contorno es oscuro o de un
-      color apagado (Juventus, Liverpool, Nottingham Forest, Tottenham…). Se mira la franja exterior del escudo (y la de
-      sus huecos), 2 px a 96 px: si menos de la mitad llega a un contraste WCAG de 3 frente al fondo, lleva trazo blanco.
-    · "l" (tema claro): escudos casi blancos o amarillo claro (FC Lahti…), por el contraste de todo el escudo.
-    Se incluyen los escudos propios de LaLiga (src/data/assets.js), que tienen prioridad sobre los de crests.json."""
-    try:
-        import numpy as np
-    except ImportError:
-        print("  (sin numpy: crest_tone.json no se actualiza)")
-        return
-
-    def rel_l(rgb):
-        c = rgb / 255.0
-        c = np.where(c <= 0.03928, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
-        return 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
-
-    def con(lum, bg):
-        return (np.maximum(lum, bg) + 0.05) / (np.minimum(lum, bg) + 0.05)
-    bg_d = 0.05   # fondo y tarjetas del tema oscuro (OKLCH L 0,33-0,38 del color de la competición)
-    bg_l = rel_l(np.array([0xf3, 0xf6, 0xef], dtype=np.float64))   # fondo del tema claro
-    imgs = dict(crests)
-    try:
-        js = open(os.path.join(ROOT, "src", "data", "assets.js"), encoding="utf-8").read()
-        imgs.update(json.loads(re.search(r"export const CRESTS = (\{.*?\})\n", js, re.S).group(1)))
-    except Exception as e:  # noqa
-        print("  (sin los escudos de assets.js:", e, ")")
-    dark, light = [], []
-    for cid, uri in imgs.items():
-        if not uri.startswith("data:"):
-            continue
-        try:
-            im = Image.open(io.BytesIO(base64.b64decode(uri.split(",", 1)[1]))).convert("RGBA")
-        except Exception:  # noqa
-            continue
-        if im.size != (SIZE, SIZE):
-            im = im.resize((SIZE, SIZE), Image.LANCZOS)
-        a = np.asarray(im).astype(np.float64)
-        al = a[..., 3]
-        op = a[al > 128][:, :3]
-        if len(op) < 50:
-            continue
-        # franja exterior: píxeles opacos a 2 px o menos de uno transparente
-        tr = np.pad(al < 60, 2, constant_values=True)
-        near = np.zeros_like(al, dtype=bool)
-        for dy in range(5):
-            for dx in range(5):
-                near |= tr[dy:dy + SIZE, dx:dx + SIZE]
-        band = near & (al >= 160)
-        if band.sum() >= 20 and (con(rel_l(a[band][:, :3]), bg_d) >= 3.0).mean() < 0.5:
-            dark.append(cid)
-        if (con(rel_l(op), bg_l) >= 1.6).mean() < 0.2:
-            light.append(cid)
-    json.dump({"d": sorted(dark, key=int), "l": sorted(light, key=int)}, open(TONE_OUT, "w"), separators=(",", ":"))
-    print("escudos con trazo: tema oscuro", len(dark), "· tema claro", len(light))
+    La selección es manual para respetar la preferencia del usuario y no volver a añadirlo automáticamente a otros clubes.
+    Los filiales que comparten escudo heredan la clase al resolver su alias en Crest().
+    """
+    tones = {"d": ["100364", "100367", "100393"], "l": []}
+    with open(TONE_OUT, "w") as f:
+        json.dump(tones, f, separators=(",", ":"))
+    print("escudos con trazo:", len(tones["d"]))
 
 
 def main():
