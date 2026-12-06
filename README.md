@@ -865,11 +865,32 @@ también el grupo.
   borde lo son, y un anillo de 2 px de blanco a transparente; `KEEP_BG` para los escudos cuyo recuadro blanco es parte
   del diseño, `HULL_BG` para los que tienen el interior abierto —solo se quita el blanco de fuera de su envolvente— y
   `PLATE_BG` para los logotipos ya transparentes con letras negras, a los que se les pone una placa blanca con su forma).
+  También quita el **fondo semitransparente** (`strip_faint`, 6 dic): un cuadrado blanco, gris o con trama casi
+  invisible que traían algunos (Espartano FC de Sofascore, Chabab Khénifra de 365scores, Carrarese o Al Riyadh de ESPN)
+  y que en el tema oscuro se veía como un recuadro más claro. Si casi todo el borde del recuadro del contenido es
+  visible pero tenue (alfa típico ≤ 120; el contorno de un escudo normal es opaco o solo lo toca en unos puntos), se
+  borra la zona tenue unida al borde y el alfa del resto se reescala sobre ese nivel. Y `FLAT_BG` para los que vienen
+  sobre un rectángulo opaco de otro color (AC Saluzzo, sobre negro).
   `REDO_IDS=id,id|@lista.json` rehace solo esos clubes (no usar `FORCE=1`, que lo aplicaría sin revisar a todos).
-- **Escudos casi negros o casi blancos** (Juventus, Swansea o Tottenham en el tema oscuro; FC Lahti u Oxford en el claro):
-  `fetch_world_assets.py` mide el contraste WCAG de cada píxel con el fondo de cada tema y escribe
-  `src/data/world/crest_tone.json` (`{"d": [...], "l": [...]}`); `Crest()` les pone un halo fino del color contrario
-  (clases `crest-dk`/`crest-lt` de `index.css`) solo en el tema en el que no se verían.
+- **Escudos anticuados (6 dic)**: los logos de ESPN no se actualizan (Hull City seguía sin el «HULL CITY» de 2019, el
+  Sporting CP con el de 2001, el Atalanta, el Peterborough o el Fiorentina con los de antes, el Tottenham con letras).
+  Se comparó cada escudo de ESPN con el de FotMob del mismo equipo (emparejados por nombre en su liga, en las dos
+  direcciones) y se revisaron a ojo los que cambian: 488 pasan al de FotMob (`scripts/crest_update.json`, que
+  `build_world.py` aplica después de `CREST_OVERRIDE`). Se quedan con el de ESPN los que FotMob tiene mal: Goiás (su
+  escudo minimalista solo va en equipaciones especiales), Durban City (FotMob le pone el del Maritzburg United) y
+  Ciudad de Bolívar. `scripts/update_crests.py` rehace solo esos escudos (y los de fondo semitransparente) con el
+  mismo proceso y la compresión de `compact_crests.py`, sin regenerar los 4.000. Club NXT lleva el escudo del Club
+  Brugge (`CREST_ALIAS`; el de FotMob era su logotipo en un recuadro blanco).
+- **Escudos que no se ven bien sobre el fondo del tema** (6 dic): en el oscuro, los de contorno oscuro o de un color
+  apagado (Liverpool, Barcelona, Atlético, Manchester City…: el fondo es del color de la competición en un tono
+  profundo, y un escudo rojo sobre el fondo rojo de LaLiga o el morado de la Premier casi desaparece); en el claro, los
+  casi blancos (FC Lahti…). `fetch_world_assets.py` (`crest_tones()`) mira la franja exterior de cada escudo (y la de
+  sus huecos, 2 px a 96 px): si menos de la mitad llega a un contraste WCAG de 3 frente al fondo oscuro, va a la lista
+  `"d"` de `src/data/world/crest_tone.json` (unos 2.300); la `"l"` es la de antes (contraste de todo el escudo con el
+  fondo claro). Incluye los escudos propios de LaLiga (`assets.js`). `Crest()` les pone un **trazo muy fino** del color
+  contrario alrededor (clases `crest-dk`/`crest-lt` de `index.css`: cuatro sombras sin difuminar de medio píxel, que
+  juntas dibujan el contorno), solo en ese tema. Antes era un halo difuminado y solo en 24 escudos casi negros. Muchos
+  logos de FotMob ya traen su propio borde blanco (Juventus, Tottenham, Nottingham Forest): esos no lo necesitan.
 - **Filiales**: usan el mismo escudo que su primer equipo (en `crest_urls.json` y `crests.json` aparecen como
   `"=<id del primer equipo>"` y se resuelven al pintar, así que también sirve para partidas guardadas) y los colores de
   su equipación. Excepciones con escudo propio real (`RESERVE_OWN_CREST` en `build_world.py`): Sevilla Atlético,

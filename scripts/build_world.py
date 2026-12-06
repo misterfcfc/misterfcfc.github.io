@@ -1550,6 +1550,18 @@ CREST_OVERRIDE = {
 for _cid, _u in CREST_OVERRIDE.items():
     if _cid in clubs:
         crest_urls[_cid] = _u
+# Escudos anticuados de ESPN (Hull City sin el «HULL CITY» de 2019, Sporting CP de 2001, Atalanta, Peterborough…): el
+# actual de FotMob, comparados uno a uno (scripts/crest_update.json, {id: url}; lo genera y aplica update_crests.py)
+_CU_UPD = os.path.join(HERE, "crest_update.json")
+for _cid, _u in (json.load(open(_CU_UPD)) if os.path.exists(_CU_UPD) else {}).items():
+    if int(_cid) in clubs:
+        crest_urls[int(_cid)] = _u
+# Clubes que llevan el escudo de otro club («=<id>»): Club NXT juega con el del Club Brugge (el de FotMob es su
+# logotipo, letras negras en un recuadro blanco)
+CREST_ALIAS = {4173026: 100570}
+for _cid, _top in CREST_ALIAS.items():
+    if _cid in clubs and _top in clubs:
+        crest_urls[_cid] = f"={_top}"
 # Filiales: el mismo escudo que el primer equipo, literalmente la misma imagen («=<id del primer equipo>» en crests.json,
 # que Crest() resuelve; así no hay versiones antiguas ni copias con fondo), y la misma equipación. Salvo los filiales
 # cuyo escudo real es distinto del del primer equipo (comprobado en Wikipedia).

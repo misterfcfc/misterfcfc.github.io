@@ -33,9 +33,12 @@ def get(url, tries=3):
     return None
 
 
-# Escudos cuyo recuadro blanco forma parte del logo (texto negro sobre blanco: sin él no se vería en el tema oscuro)
-KEEP_BG = {"4173026",    # Club Brugge NXT
-           "3008632"}    # Levski Sofia (el blanco interior del logo no está cerrado)
+# Escudos cuyo recuadro blanco forma parte del logo
+KEEP_BG = {"3008632",    # Levski Sofia (el blanco interior del logo no está cerrado)
+           "100127",     # Hamburgo (FotMob): el marco blanco del rectángulo azul es del escudo
+           "121821"}     # One Knoxville (FotMob): el borde crema del escudo
+# Escudos sobre un rectángulo opaco de otro color (no blanco): se quita el fondo de ese color unido al borde
+FLAT_BG = {"12789823"}   # AC Saluzzo (Flashscore): escudo granate sobre un rectángulo negro
 # Escudos con el interior blanco abierto al fondo: solo se quita el blanco que queda fuera de su envolvente convexa
 HULL_BG = {"4428850",    # Doma United
            "12014046",   # FC Bidezarra
@@ -178,6 +181,92 @@ def strip_bg(im, hull=False):
     return im
 
 
+def _flood(W, H, ok):
+    """Píxeles unidos al borde de la imagen que cumplen ok(x, y) (relleno desde los cuatro lados)."""
+    seen = bytearray(W * H)
+    q = deque()
+    for x in range(W):
+        for y in (0, H - 1):
+            if not seen[y * W + x] and ok(x, y):
+                seen[y * W + x] = 1
+                q.append((x, y))
+    for y in range(H):
+        for x in (0, W - 1):
+            if not seen[y * W + x] and ok(x, y):
+                seen[y * W + x] = 1
+                q.append((x, y))
+    while q:
+        x, y = q.popleft()
+        for X, Y in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if 0 <= X < W and 0 <= Y < H and not seen[Y * W + X] and ok(X, Y):
+                seen[Y * W + X] = 1
+                q.append((X, Y))
+    return seen
+
+
+def strip_faint(im):
+    """Quita el fondo semitransparente que rodea a algunos escudos: un cuadrado blanco, gris o con trama casi invisible
+    (Sofascore, 365scores, algunos PNG de ESPN) que en el tema oscuro se ve como un recuadro más claro.
+
+    Se mira el borde del recuadro del contenido: si casi todo él es visible pero tenue (el contorno de un escudo normal
+    es opaco o solo lo toca en unos puntos), es un fondo: se borra la zona tenue unida al borde y el alfa del resto se
+    reescala sobre ese nivel para que el antialias del escudo no deje un cerco claro."""
+    bb = im.getbbox()
+    if not bb:
+        return im
+    im = im.crop(bb)
+    W, H = im.size
+    if W < 8 or H < 8:
+        return im
+    ap = im.getchannel("A").load()
+    border = [ap[x, y] for x in range(W) for y in (0, H - 1)] + [ap[x, y] for y in range(1, H - 1) for x in (0, W - 1)]
+    vis = sorted(v for v in border if v >= 3)
+    if len(vis) < 0.6 * len(border):
+        return im
+    lvl = vis[int(0.9 * (len(vis) - 1))]
+    if lvl > 120:
+        return im
+    thr = min(200, int(lvl * 1.6) + 6)
+    seen = _flood(W, H, lambda x, y: ap[x, y] <= thr)
+    if sum(seen) < 0.08 * W * H:
+        return im
+    out = im.copy()
+    px = out.load()
+    for y in range(H):
+        for x in range(W):
+            r, g, b, a = px[x, y]
+            if seen[y * W + x]:
+                px[x, y] = (r, g, b, 0)
+            elif a < 255:
+                px[x, y] = (r, g, b, max(0, min(255, round((a - lvl) * 255 / (255 - lvl)))))
+    return out
+
+
+def strip_flat(im, tol=60):
+    """Quita un fondo opaco de un solo color (negro, gris…) unido al borde del recuadro del contenido (FLAT_BG)."""
+    bb = im.getbbox()
+    if bb:
+        im = im.crop(bb)
+    W, H = im.size
+    px = im.load()
+    border = [(x, y) for x in range(W) for y in (0, H - 1)] + [(x, y) for y in range(1, H - 1) for x in (0, W - 1)]
+    ops = [px[xy] for xy in border if px[xy][3] > 200]
+    if len(ops) < 0.3 * len(border):
+        return im
+    ref = [sorted(p[i] for p in ops)[len(ops) // 2] for i in range(3)]
+
+    def close(x, y):
+        p = px[x, y]
+        return p[3] == 0 or max(abs(p[i] - ref[i]) for i in range(3)) <= tol
+    seen = _flood(W, H, close)
+    for i in range(W * H):
+        if seen[i]:
+            x, y = i % W, i // W
+            r, g, b, _ = px[x, y]
+            px[x, y] = (r, g, b, 0)
+    return im
+
+
 def crest(item):
     cid, url = item
     path = os.path.join(CACHE, f"{cid}.png")
@@ -196,6 +285,10 @@ def crest(item):
         # escudos sobre un cuadrado blanco u opaco (futbolme, JPG, algunos PNG de ESPN/FotMob/Wikipedia): fondo fuera
         if str(cid) not in KEEP_BG:
             im = strip_bg(im, hull=str(cid) in HULL_BG)
+            if str(cid) in FLAT_BG:
+                im = strip_flat(im)
+            # y el fondo semitransparente (recuadro casi invisible) que queda en algunos
+            im = strip_faint(im)
         if str(cid) in PLATE_BG:
             im = _plate(im)
         bbox = im.getbbox()
@@ -242,9 +335,14 @@ TONE_OUT = os.path.join(ROOT, "src", "data", "world", "crest_tone.json")
 
 
 def crest_tones(crests):
-    """Escudos que casi no se ven sobre el fondo de uno de los temas (negros como el de la Juventus en el oscuro; blancos
-    o amarillo claro como el del FC Lahti en el claro): src/data/world/crest_tone.json {"d": [ids], "l": [ids]}. Crest()
-    les pone un halo fino solo en ese tema. Se mide con el contraste WCAG de cada píxel opaco frente al fondo del tema."""
+    """Escudos que no se verían bien sobre el fondo de uno de los temas: src/data/world/crest_tone.json {"d": [ids],
+    "l": [ids]}. Crest() les pone un trazo muy fino del color contrario alrededor, solo en ese tema.
+
+    · "d" (tema oscuro: fondos del color de la competición en un tono profundo): escudos cuyo contorno es oscuro o de un
+      color apagado (Juventus, Liverpool, Nottingham Forest, Tottenham…). Se mira la franja exterior del escudo (y la de
+      sus huecos), 2 px a 96 px: si menos de la mitad llega a un contraste WCAG de 3 frente al fondo, lleva trazo blanco.
+    · "l" (tema claro): escudos casi blancos o amarillo claro (FC Lahti…), por el contraste de todo el escudo.
+    Se incluyen los escudos propios de LaLiga (src/data/assets.js), que tienen prioridad sobre los de crests.json."""
     try:
         import numpy as np
     except ImportError:
@@ -255,29 +353,45 @@ def crest_tones(crests):
         c = rgb / 255.0
         c = np.where(c <= 0.03928, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
         return 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
-    bg_d = rel_l(np.array([0x13, 0x1e, 0x19], dtype=np.float64))   # tarjetas del tema oscuro (surface-800)
-    bg_l = rel_l(np.array([0xf3, 0xf6, 0xef], dtype=np.float64))   # fondo del tema claro (surface-900)
+
+    def con(lum, bg):
+        return (np.maximum(lum, bg) + 0.05) / (np.minimum(lum, bg) + 0.05)
+    bg_d = 0.05   # fondo y tarjetas del tema oscuro (OKLCH L 0,33-0,38 del color de la competición)
+    bg_l = rel_l(np.array([0xf3, 0xf6, 0xef], dtype=np.float64))   # fondo del tema claro
+    imgs = dict(crests)
+    try:
+        js = open(os.path.join(ROOT, "src", "data", "assets.js"), encoding="utf-8").read()
+        imgs.update(json.loads(re.search(r"export const CRESTS = (\{.*?\})\n", js, re.S).group(1)))
+    except Exception as e:  # noqa
+        print("  (sin los escudos de assets.js:", e, ")")
     dark, light = [], []
-    for cid, uri in crests.items():
+    for cid, uri in imgs.items():
         if not uri.startswith("data:"):
             continue
         try:
             im = Image.open(io.BytesIO(base64.b64decode(uri.split(",", 1)[1]))).convert("RGBA")
         except Exception:  # noqa
             continue
+        if im.size != (SIZE, SIZE):
+            im = im.resize((SIZE, SIZE), Image.LANCZOS)
         a = np.asarray(im).astype(np.float64)
-        op = a[a[..., 3] > 128][:, :3]
+        al = a[..., 3]
+        op = a[al > 128][:, :3]
         if len(op) < 50:
             continue
-        lum = rel_l(op)
-        vis_d = ((np.maximum(lum, bg_d) + 0.05) / (np.minimum(lum, bg_d) + 0.05) >= 2.0).mean()
-        vis_l = ((np.maximum(lum, bg_l) + 0.05) / (np.minimum(lum, bg_l) + 0.05) >= 1.6).mean()
-        if vis_d < 0.2:
+        # franja exterior: píxeles opacos a 2 px o menos de uno transparente
+        tr = np.pad(al < 60, 2, constant_values=True)
+        near = np.zeros_like(al, dtype=bool)
+        for dy in range(5):
+            for dx in range(5):
+                near |= tr[dy:dy + SIZE, dx:dx + SIZE]
+        band = near & (al >= 160)
+        if band.sum() >= 20 and (con(rel_l(a[band][:, :3]), bg_d) >= 3.0).mean() < 0.5:
             dark.append(cid)
-        elif vis_l < 0.2:
+        if (con(rel_l(op), bg_l) >= 1.6).mean() < 0.2:
             light.append(cid)
     json.dump({"d": sorted(dark, key=int), "l": sorted(light, key=int)}, open(TONE_OUT, "w"), separators=(",", ":"))
-    print("escudos con halo: oscuros", len(dark), "· claros", len(light))
+    print("escudos con trazo: tema oscuro", len(dark), "· tema claro", len(light))
 
 
 def main():

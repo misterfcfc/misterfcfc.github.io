@@ -75,13 +75,14 @@ export function crestSrc(id) {
   if (src && src[0] === '=') src = CRESTS[src.slice(1)] || WORLD_CRESTS[src.slice(1)]
   return src || (id != null ? monogramCrest(id) : null)
 }
-// Escudos casi negros (Juventus, Swansea…) o casi blancos (FC Lahti…): un halo fino en el tema donde no se verían
+// Escudos que no se verían bien sobre el fondo de un tema (contorno oscuro o apagado en el oscuro: Liverpool,
+// Barcelona…; casi blancos en el claro: FC Lahti…): un trazo muy fino alrededor, solo en ese tema (index.css)
 const TONE_DARK = new Set(CREST_TONE.d || [])
 const TONE_LIGHT = new Set(CREST_TONE.l || [])
 function crestTone(id) {
   const v = WORLD_CRESTS[id]
   const k = String(v && v[0] === '=' ? v.slice(1) : id)
-  return TONE_DARK.has(k) ? 'crest-dk' : TONE_LIGHT.has(k) ? 'crest-lt' : null
+  return cx(TONE_DARK.has(k) && 'crest-dk', TONE_LIGHT.has(k) && 'crest-lt') || null
 }
 export function Crest({ id, className = 'w-8 h-8', title }) {
   const ntf = NT_FLAG[id]
