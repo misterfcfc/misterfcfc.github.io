@@ -561,15 +561,47 @@ export function groupIndexOf(st, comp, clubId) {
 // Un filial no puede ascender a la categoría de su primer equipo ni por encima
 // Algunos países limitan los filiales a la 3.ª categoría (Alemania, Italia)
 const RESERVE_MIN_TIER = { GER: 3, ITA: 3, FRA: 4 }
-export function canPromote(st, id, targetTier) {
-  const r = st.clubs[id]?.reserve
+// Si el primer equipo ocupa hoy la categoría de destino, el filial aún puede subir si aquel
+// asciende este mismo año. Mientras quede competición, no se descarta prematuramente.
+function parentCanGoUp(st, parent, seen) {
+  const L = LEAGUE_BY_ID[parent.league], comp = st.comps[L?.id]
+  if (!L || !upperLeague(L.id) || !comp) return false
+  if (!comp.done) return true
+  const up = upOf(st, L) || {}
+  const eligible = (id) => canPromote(st, id, L.tier - 1, false, seen)
+  const group = groupIndexOf(st, comp, parent.id)
+  const rows = group >= 0 && (up.perGroup || up.zoneWinners) ? groupRows(st, comp, group) : finalTable(st, comp)
+  const ordered = up.byKO ? koOrder(st, comp) : rows.map(r => r.id)
+  const rank = ordered.filter(eligible).indexOf(parent.id)
+  const groupAllowed = !up.groups || up.groups.includes(group)
+  if (rank >= 0 && groupAllowed && (up.zoneWinners ? rank === 0 : rank < (up.direct || 0))) return true
+  const po = st.comps[`PO-${L.id}`]
+  if (!po) return false
+  if (po.done) return (po.winners || [po.champion]).includes(parent.id)
+  const seeds = po.stages?.[0]?.seeds
+  if (seeds) return seeds.includes(parent.id)
+  // El sorteo todavía no se ha hecho: comprobar si entra por su posición actual.
+  return (po.entrants || []).some(e => {
+    if (e.league !== L.id || e.worst) return false
+    const list = e.group != null ? groupRows(st, comp, e.group) : finalTable(st, comp)
+    return list.filter(r => eligible(r.id))[e.pos - 1]?.id === parent.id
+  })
+}
+export function canPromote(st, id, targetTier, allowSameTier = false, seen = new Set()) {
+  const club = st.clubs[id], r = club?.reserve
   if (!r) return true
-  if (r === true) return false
-  if (RESERVE_MIN_TIER[st.clubs[id].country] && targetTier < RESERVE_MIN_TIER[st.clubs[id].country]) return false
+  if (r === true || seen.has(id)) return false
+  if (RESERVE_MIN_TIER[club.country] && targetTier < RESERVE_MIN_TIER[club.country]) return false
   const parent = st.clubs[r]
   const pl = parent?.league ? LEAGUE_BY_ID[parent.league] : null
-  return !!pl && pl.tier < targetTier
+  if (!pl) return false
+  if (pl.tier < targetTier) return true
+  if (pl.tier !== targetTier) return false
+  if (allowSameTier) return !!upperLeague(pl.id)
+  const nextSeen = new Set(seen); nextSeen.add(id)
+  return parentCanGoUp(st, parent, nextSeen)
 }
+
 function poWinners(stage) {
   const used = new Set()
   for (const R of stage.rounds) for (const pr of R.pairs) for (const ref of pr) { const m = /^W(\d+)\.(\d+)$/.exec(ref || ''); if (m) used.add(`${m[1]}.${m[2]}`) }
@@ -1438,7 +1470,7 @@ export function computeMoves(st) {
     const low = lowerLeague(L.id)
     if (!comp || !low || !st.comps[low.id]) continue
     const lowComp = st.comps[low.id]
-    const ok = (id) => canPromote(st, id, L.tier)
+    const ok = (id) => canPromote(st, id, L.tier, true)
     const lowGroups = () => lowComp.stages.find((x) => x.type === 'rr')?.groups.map((g, gi) => groupRows(st, lowComp, gi)) || []
     // descensos directos
     const down = L.down?.direct || 0

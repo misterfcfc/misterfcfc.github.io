@@ -2038,6 +2038,7 @@ function seasonSummary(st, label, { paid = false } = {}) {
   const prizes = paid ? { total: 0, lines: [] } : safeStep('premios en dinero', () => payPrizes(st), null)
   const moves = safeStep('ascensos y descensos', () => computeMoves(st), null)
   st.pendingMoves = moves // (si no se han podido calcular, se vuelve a intentar al empezar la temporada siguiente)
+  st.pendingMovesVersion = 2 // los filiales se resuelven junto con los movimientos del primer equipo
   const myMove = (moves || []).find((m) => m.club === c.id)
   const effPos = safeStep('puesto del objetivo', () => objectivePos(st, c.id, row.pos, obj.key), row.pos)
   const met = effPos <= obj.target || (obj.key === 'promotion' && myMove?.kind === 'up')
@@ -2584,7 +2585,9 @@ export function startNextSeason(st) {
   // (solo con la temporada terminada: un doble toque en el botón no puede saltarse una temporada entera)
   if (!st?.seasonOver) return false
   const validMoves = (m) => Array.isArray(m) && m.every((x) => x && st.clubs[x.club])
-  let moves = safeStep('ascensos y descensos', () => (validMoves(st.pendingMoves) ? st.pendingMoves : computeMoves(st)), null)
+  // Partidas antiguas ya cerradas pueden tener movimientos calculados con la regla anterior.
+  let moves = safeStep('ascensos y descensos', () => (st.pendingMovesVersion === 2 && validMoves(st.pendingMoves) ? st.pendingMoves : computeMoves(st)), null)
+  if (!validMoves(moves) && validMoves(st.pendingMoves)) moves = st.pendingMoves
   if (!validMoves(moves)) moves = safeStep('ascensos y descensos (otra vez)', () => computeMoves(st), [])
   if (!validMoves(moves)) moves = []
   // (coeficientes rotos: se arreglan antes de calcular los clasificados, que dependen de ellos)
@@ -2629,6 +2632,7 @@ export function startNextSeason(st) {
     })
   }
   st.pendingMoves = null
+  delete st.pendingMovesVersion
   // cambio de club: el nuevo empieza con su presupuesto normal (lo que no gastaste se queda en el club que dejas). Si el
   // elegido se ha quedado sin liga, sigues en el tuyo
   if (st.nextClub && !st.clubs[st.nextClub]?.league) st.nextClub = null
