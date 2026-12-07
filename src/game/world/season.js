@@ -595,6 +595,10 @@ export function canPromote(st, id, targetTier, allowSameTier = false, seen = new
   const parent = st.clubs[r]
   const pl = parent?.league ? LEAGUE_BY_ID[parent.league] : null
   if (!pl) return false
+  // Pirámides distintas (p. ej. Phoenix en Australia y su filial en Nueva Zelanda):
+  // sus números de categoría no son comparables ni pueden coincidir en una misma liga.
+  const ownLeague = LEAGUE_BY_ID[club.league]
+  if (ownLeague && pl.country !== ownLeague.country) return true
   if (pl.tier < targetTier) return true
   if (pl.tier !== targetTier) return false
   if (allowSameTier) return !!upperLeague(pl.id)

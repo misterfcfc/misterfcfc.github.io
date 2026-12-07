@@ -1510,6 +1510,14 @@ for cid in reserve_cands:
                  and leagues_by_id[o["league"]]["tier"] < tier), key=lambda o: -leagues_by_id[o["league"]]["tier"], default=None)
     if bteam:
         c["reserve"] = bteam["id"]
+# Vinculaciones verificadas manualmente (los dos clubes neozelandeses juegan con su primer equipo en Australia).
+# Immigration FC se llama Star City desde julio de 2026. Wellington Phoenix II y B aparecen como dos registros
+# en las fuentes, correspondientes al mismo equipo de reservas; se conservan para no romper calendarios ni partidas.
+PARENT_FIX = {3590837: 108352, 4814318: 122344, 12802458: 108352,
+              12129993: 3001588, 12750558: 4514006, 12231881: 4783759}
+for reserve_id, parent_id in PARENT_FIX.items():
+    if reserve_id in clubs and parent_id in clubs:
+        clubs[reserve_id]["reserve"] = parent_id
 print("filiales con club principal:", sum(1 for c in clubs.values() if isinstance(c.get("reserve"), int)))
 # filiales sin escudo propio en su fuente: el del club principal
 # Escudos que la fuente no trae (ESPN no tiene logo de muchos clubes): los busca fetch_crest_fix.py en FotMob
