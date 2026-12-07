@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import { useGame } from '../store'
-import { Modal, ModalHeader, Button, Crest, RatingBadge, PosBadge, Flag, FormChips, StarIcon, Chip, cx, AbsenceNote } from '../components/ui'
+import { Modal, ModalHeader, Button, Crest, RatingBadge, PosBadge, Flag, FormChips, StarIcon, Chip, cx, AbsenceNote, KitShirt } from '../components/ui'
 import { InboxList } from '../pages/Dashboard'
 import { PalmaresButton } from '../components/Palmares'
 import { squadOf, teamStrength, clubFixtures, answerOffer, leagueRow, objectiveInfo, compName, COUNTRIES, compLeaders } from '../game/career'
@@ -241,7 +241,7 @@ function ClubSheet({ clubId, onClose }) {
                   {squad.filter((p) => POS_GROUP[p.pos] === g.id).slice(0, 8).map((p) => (
                     <li key={p.id}>
                       <button type="button" onClick={() => setModal({ type: 'player', pid: p.id })} className="w-full flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-surface-700/50 text-left">
-                        <span className="w-5 text-[11px] text-text-muted tabular-nums text-right">{p.num}</span>
+                        <KitShirt kit={state.clubs[clubId]?.kit} number={p.num} size={30} />
                         <PosBadge pos={p.pos} size="sm" />
                         <Flag code={p.flag} />
                         <span className="min-w-0 flex-1">

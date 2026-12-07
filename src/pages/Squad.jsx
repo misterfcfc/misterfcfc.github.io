@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useGame } from '../store'
-import { PageTitle, SummaryCard, Segmented, RatingBadge, PosBadge, FitnessBar, MoraleDot, Chip, cx, Flag, ChevronDown, Picker, AbsenceNote, InjuryCard } from '../components/ui'
+import { PageTitle, SummaryCard, Segmented, RatingBadge, PosBadge, FitnessBar, MoraleDot, Chip, cx, Flag, ChevronDown, Picker, AbsenceNote, InjuryCard, KitShirt } from '../components/ui'
 import { squadOf, squadValue, teamStrength, avgRating } from '../game/career'
 import { PalmaresButton } from '../components/Palmares'
 import { GROUPS, POS_GROUP, POSITIONS } from '../game/constants'
@@ -95,7 +95,7 @@ export default function Squad() {
         <table className="w-full text-left tbl-tight">
           <thead className="border-b border-border-default">
             <tr>
-              {th('num', '#', cx('w-10 text-center pl-4', mode !== 'tactical' && 'max-[359px]:hidden'))}
+              {th('num', '#', 'w-10 text-center pl-2')}
               <th className="px-2 py-2.5 text-[11px] font-semibold text-text-muted w-12">Pos</th>
               {th('name', 'Jugador')}
               {mode === 'tactical' && <>{th('age', 'Edad', 'text-center hidden sm:table-cell')}{th('ovr', 'Media', 'text-center')}{th('fit', 'Energía', 'hidden md:table-cell')}{th('mor', 'Mor', 'text-center hidden md:table-cell')}<th className="px-2 py-2.5 text-[11px] font-semibold text-text-muted hidden lg:table-cell">Estado</th></>}
@@ -108,7 +108,7 @@ export default function Squad() {
               <SquadGroup key={g.id} g={g} cols={mode === 'tactical' ? 8 : mode === 'planning' ? 8 : 12}>
                 {g.players.map((p) => (
                   <tr key={p.id} onClick={() => openPlayer(p.id)} className="player-row border-t border-border-default cursor-pointer">
-                    <td className={cx('pl-4 pr-2 py-2 text-center text-xs font-heading font-semibold text-text-muted tabular-nums', mode !== 'tactical' && 'max-[359px]:hidden')}>{p.num}</td>
+                    <td className="pl-2 pr-1 py-2 text-center"><KitShirt kit={club.kit} number={p.num} size={30} className="align-middle" /></td>
                     <td className="px-2 py-2"><PosBadge pos={p.pos} /></td>
                     <td className="px-2 py-2 min-w-[112px] max-[359px]:min-w-[96px] max-[299px]:min-w-[76px]">
                       <div className="flex items-center gap-2 min-w-0">

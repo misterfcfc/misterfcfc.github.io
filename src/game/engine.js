@@ -7,7 +7,7 @@ import { say, matchSummary } from './commentary'
 // Parámetros calibrados para LaLiga (≈2,6 goles por partido, ≈25% de empates)
 export const ENGINE = { BASE: 1.0, SCALE: 24, HOME: 1.14, AWAY: 0.9, FIN: 0.97, SHOOT_EXP: 1.15, OVR_EXP: 1.1 }
 // VAR: proporción de goles revisados y de revisiones que acaban en gol anulado; penaltis revisados y retirados
-const VAR = { GOAL_CHECK: 0.2, GOAL_ANNUL: 0.3, PEN_CHECK: 0.25, PEN_CANCEL: 0.3 }
+const VAR = { GOAL_CHECK: 0.26, GOAL_ANNUL: 0.38, PEN_CHECK: 0.25, PEN_CANCEL: 0.3 }
 const VAR_REASON = { offside: 'fuera de juego', hand: 'mano', foul: 'falta en el inicio de la jugada' }
 const MAX_SUBS = 5
 const MAX_WINDOWS = 3
@@ -72,9 +72,9 @@ export function strength(m, key) {
   const avg = (a, d) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : d)
   const gk = avg(g.GK, 30), df = avg(g.DF, 50), mf = avg(g.MF, 50), fw = avg(g.FW, 50)
   const miss = 11 - s.onPitch.length
-  const att = 0.12 * df + 0.4 * mf + 0.48 * fw - miss * 3.4
-  const def = 0.28 * gk + 0.5 * df + 0.22 * mf - miss * 3.8
-  return { att, def, mid: mf - miss * 2.5, gk }
+  const att = 0.12 * df + 0.4 * mf + 0.48 * fw - miss * 4.6
+  const def = 0.28 * gk + 0.5 * df + 0.22 * mf - miss * 5.0
+  return { att, def, mid: mf - miss * 3.5, gk }
 }
 
 function tacticMods(m, key) {

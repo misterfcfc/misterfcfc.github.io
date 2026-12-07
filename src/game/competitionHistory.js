@@ -54,7 +54,34 @@ function winners(record, id) {
   return [...new Set(ids.filter(x => x != null))]
 }
 
+// En selecciones la ventana sigue siendo de diez años naturales, pero solo se muestran
+// las ediciones con campeón conocido; los años sin torneo no son filas vacías.
+function nationHistory(st, id) {
+  const key = NT_KEYS[id], results = new Map()
+  for (const [nid, team] of Object.entries(NT_BY_ID)) {
+    for (const y of team.hon?.[key] || []) {
+      const year = Number(y)
+      if (year >= START) continue
+      const row = results.get(year) || { year, season: String(year), ids: [], source: 'real' }
+      row.ids.push(Number(nid)); results.set(year, row)
+    }
+  }
+  for (const h of st.honours?.[id] || []) {
+    const year = yearOf(h.season) + 1, ids = winners(h, id)
+    if (year && ids.length) results.set(year, { year, season: String(year), ids, source: 'partida' })
+  }
+  const comp = st.comps?.[id]
+  if (comp?.done) {
+    const year = id === 'UNL' ? st.seasonYear + 1 : Number(comp.edition) || st.seasonYear + 1
+    const ids = winners(comp, id)
+    if (ids.length) results.set(year, { year, season: String(year), ids, source: 'partida' })
+  }
+  const currentYear = Number(String(st.date || '').slice(0, 4)) || st.seasonYear
+  return [...results.values()].filter(r => r.year <= currentYear && r.year > currentYear - 10).sort((a, b) => b.year - a.year)
+}
+
 export function competitionHistory(st, id) {
+  if (NT_KEYS[id]) return nationHistory(st, id)
   const comp = st.comps?.[id]
   const career = new Map()
   for (const h of st.honours?.[id] || []) {

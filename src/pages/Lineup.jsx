@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useGame } from '../store'
 import Pitch from '../components/Pitch'
-import { PageTitle, Card, Button, Crest, RatingBadge, PosBadge, FitnessBar, cx, Flag, Chip, InfoIcon, SwapIcon, AbsenceNote } from '../components/ui'
+import { PageTitle, Card, Button, Crest, RatingBadge, PosBadge, FitnessBar, cx, Flag, Chip, InfoIcon, SwapIcon, AbsenceNote, KitShirt } from '../components/ui'
 import { FORMATIONS, FORMATION_KEYS, MENTALITIES, STYLES, PRESSING, DEFLINES, compatOf, slotOvr, slotPenalty, compatLevel, GROUPS, POS_GROUP, POSITIONS, pct } from '../game/constants'
 import { squadOf, autoLineup, previewXG, lineupIssues, nextUserFixture } from '../game/career'
 import { fmtDateWeek } from '../game/lineupUtils'
@@ -163,7 +163,7 @@ export default function Lineup() {
                   <div key={p.id} draggable={!unavailable} onDragStart={(e) => { e.dataTransfer.setData('text/plain', 'pid:' + p.id); e.dataTransfer.effectAllowed = 'move' }}
                     onClick={() => !unavailable && onPlayerClick(p.id)}
                     className={cx('flex items-center gap-2 px-3 py-2 transition-colors', unavailable ? 'opacity-45 cursor-not-allowed' : 'cursor-pointer hover:bg-accent/5', isSel && 'bg-accent/10 ring-1 ring-inset ring-accent/40')}>
-                    <span className="w-5 text-right text-[11px] text-text-muted tabular-nums">{p.num}</span>
+                    <KitShirt kit={club.kit} number={p.num} size={30} />
                     <PosBadge pos={p.pos} size="sm" />
                     <Flag code={p.flag} />
                     <span className="flex-1 min-w-0">

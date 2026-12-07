@@ -78,7 +78,8 @@ function TableView({ rows, zones, title, sub, compact }) {
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => {
+          {!rows.length && <p className="px-4 py-4 text-sm text-text-muted">No hay campeones disponibles en este periodo.</p>}
+      {rows.map((r) => {
             const z = zoneForRow(state, zones, r, rows)
             const st = z && ZONE_STYLE[z.kind]
             const isUser = r.id === state.clubId
@@ -720,7 +721,8 @@ function Coefficients() {
             </tr>
           </thead>
           <tbody>
-            {rows.map((r) => {
+            {!rows.length && <p className="px-4 py-4 text-sm text-text-muted">No hay campeones disponibles en este periodo.</p>}
+      {rows.map((r) => {
               const c = COUNTRIES[r.code]
               return (
                 <tr key={r.code} className={cx('border-t border-border-default', r.code === my && 'bg-accent/[0.07]')} data-testid="coef-fila">
@@ -744,12 +746,14 @@ function Coefficients() {
 function ChampionsHistory({ compId }) {
   const { state, setModal } = useGame()
   const rows = useMemo(() => competitionHistory(state, compId), [state, compId])
+  const isNationalFinal = ['WC', 'EURO', 'CA', 'AFCON', 'ASIAN', 'GOLD', 'UNL'].includes(compId)
   return (
     <section className="rounded-3xl border border-border-default bg-surface-800 overflow-hidden" data-testid="historial-campeones">
       <div className="px-4 py-4 border-b border-border-default">
         <h2 className="font-heading font-bold text-lg text-text-primary">Últimos campeones</h2>
-        <p className="text-xs text-text-muted mt-1">Las últimas 10 temporadas finalizadas. El historial se actualiza con tu partida.</p>
+        <p className="text-xs text-text-muted mt-1">{isNationalFinal ? 'Ediciones con campeón conocido en los últimos 10 años naturales.' : 'Las últimas 10 temporadas finalizadas. El historial se actualiza con tu partida.'}</p>
       </div>
+      {!rows.length && <p className="px-4 py-4 text-sm text-text-muted">No hay campeones disponibles en este periodo.</p>}
       {rows.map((r) => <div key={r.year} className="flex items-start gap-3 px-4 py-3 border-b border-border-default last:border-b-0" data-testid="campeon-temporada">
         <span className="w-20 shrink-0 text-sm font-semibold text-text-secondary tabular-nums">{r.season}</span>
         <div className="min-w-0 flex-1">
@@ -761,7 +765,7 @@ function ChampionsHistory({ compId }) {
           {r.source && <span className="block text-[10px] text-text-faint mt-0.5">{r.source === 'real' ? 'Historial real' : 'En tu partida'}</span>}
         </div>
       </div>)}
-      <p className="px-4 py-3 text-xs text-text-muted">Cuando una competición no se celebró o faltan datos, aparece sin campeón. En ligas con varios campeones se muestran todos los disponibles.</p>
+      <p className="px-4 py-3 text-xs text-text-muted">{isNationalFinal ? 'Solo se muestran ediciones con campeón conocido; no se inventan los datos que falten.' : 'Cuando una competición no se celebró o faltan datos, aparece sin campeón. En ligas con varios campeones se muestran todos los disponibles.'}</p>
     </section>
   )
 }
