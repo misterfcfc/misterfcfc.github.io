@@ -35,6 +35,36 @@ function goalsFor(R, n, side, from = 1, to = 90) {
   return out
 }
 
+// Las mismas probabilidades de faltas y tarjetas del motor completo, sin subir su frecuencia.
+// Se conservan los jugadores y minutos para informes, sanciones y para no atribuir goles al expulsado.
+const FOUL_WEIGHTS = { CT: 2.2, MCD: 2.4, LI: 1.6, LD: 1.6, MC: 1.6, MI: 1.2, MD: 1.2, MP: 1, EI: 0.9, ED: 0.9, DC: 1.1, SD: 1, PO: 0.1 }
+export function quickCards(st, sides) {
+  const cards = [], yellows = [new Set(), new Set()], dismissed = [new Set(), new Set()]
+  for (let minute = 1; minute <= 90; minute++) for (let side = 0; side < 2; side++) {
+    if (rand() >= 11.5 / 90) continue
+    const eligible = sides[side].xi.filter((pid) => st.players[pid] && !dismissed[side].has(pid))
+    if (!eligible.length) continue
+    const pid = pickW(eligible.map((id) => [id, FOUL_WEIGHTS[st.players[id].pos] ?? 1]))
+    if (rand() < 0.0055) { cards.push([side, pid, 'R', minute]); dismissed[side].add(pid); continue }
+    const already = yellows[side].has(pid)
+    if (rand() < (already ? 0.11 : 0.165)) {
+      if (already) { cards.push([side, pid, 'YR', minute]); dismissed[side].add(pid) }
+      else yellows[side].add(pid)
+    }
+  }
+  return cards
+}
+
+function availableRating(R, cards, side, minute) {
+  const sent = new Set(cards.filter((c) => c[0] === side && c[3] <= minute && (c[2] === 'R' || c[2] === 'YR')).map((c) => c[1]))
+  return { ...R, att: R.att - 4.6 * sent.size, def: R.def - 5 * sent.size, scorers: R.scorers.filter(([id]) => !sent.has(id)), assisters: R.assisters.filter(([id]) => !sent.has(id)), missing: sent.size }
+}
+
+// Tasas por tramo con el mismo castigo de fuerza por jugador menos que el motor completo.
+export function quickGoalRates(lh, la, hMissing, aMissing) {
+  return [lh * Math.exp((-4.6 * hMissing + 5 * aMissing) / 24), la * Math.exp((-4.6 * aMissing + 5 * hMissing) / 24)]
+}
+
 function shootout(H, A) {
   const conv = (R) => 0.74 + (R.avg - 70) * 0.004
   let h = 0, a = 0
@@ -74,9 +104,20 @@ export function extraTime(st, f, r, agg, sides = null) {
 export function quickSim(st, f, { agg = null } = {}) {
   const sides = [matchRating(st, f, f.h), matchRating(st, f, f.a)]
   const { lh, la, H, A } = quickXG(st, f.h, f.a, !!f.neutral, sides)
-  const hs = poisson(lh), as = poisson(la)
-  const g = [...goalsFor(H, hs, 0), ...goalsFor(A, as, 1)].sort((x, y) => x[3] - y[3])
+  const cards = quickCards(st, sides)
+  const times = [...new Set([1, ...cards.filter((c) => c[2] === 'R' || c[2] === 'YR').map((c) => Math.min(91, c[3] + 1)), 91])].sort((a, b) => a - b)
+  const g = []
+  for (let i = 0; i < times.length - 1; i++) {
+    const from = times[i], to = times[i + 1] - 1, share = (to - from + 1) / 90
+    const h = availableRating(H, cards, 0, from - 1), a = availableRating(A, cards, 1, from - 1)
+    const [hRate, aRate] = quickGoalRates(lh, la, h.missing, a.missing)
+    g.push(...goalsFor(h, poisson(hRate * share), 0, from, to), ...goalsFor(a, poisson(aRate * share), 1, from, to))
+  }
+  g.sort((x, y) => x[3] - y[3])
   const res = { hs: g.filter((x) => x[0] === 0).length, as: g.filter((x) => x[0] === 1).length, g, q: 1 }
-  extraTime(st, f, res, agg, sides)
+  if (cards.length) res.c = cards
+  const endH = availableRating(H, cards, 0, 90), endA = availableRating(A, cards, 1, 90)
+  // Los expulsados tampoco pueden marcar o asistir en la prórroga.
+  extraTime(st, f, res, agg, [endH, endA])
   return { res, H, A }
 }

@@ -750,16 +750,17 @@ function quickInjury(st, f, p, club) {
 }
 // Resultado del simulador rápido: estadísticas y lesiones (el cansancio de estos equipos lo lleva la rotación, según
 // el calendario: si vuelven a jugar enseguida, descansan titulares)
-function applyQuick(st, f, out) {
+function applyQuick(st, f, out, { discipline = true } = {}) {
   const { res, H, A } = out
   f.r = res
   const ps = st.pstats[f.comp] || (st.pstats[f.comp] = {})
   const club = st.comps[f.comp]?.kind !== 'nt'
-  ;[[H, res.as], [A, res.hs]].forEach(([R, conceded]) => {
+  ;[[H, res.as], [A, res.hs]].forEach(([R, conceded], side) => {
     for (const pid of R.xi) {
       const p = st.players[pid]
       if (!p) continue
-      if (club) { p.stats.apps++; p.stats.starts++; p.stats.mins += 90 }
+      const dismissal = (res.c || []).find((c) => c[0] === side && c[1] === pid)
+      if (club) { p.stats.apps++; p.stats.starts++; p.stats.mins += dismissal ? dismissal[3] : 90 }
       bumpP(ps, pid, 0)
       if (club && p.pos === 'PO') { p.stats.ga += conceded; if (!conceded) p.stats.cs++ }
       if (!p.injury && rand() < 0.011) quickInjury(st, f, p, club)
@@ -773,6 +774,17 @@ function applyQuick(st, f, out) {
       if (!p.injury && rand() < 0.004) quickInjury(st, f, p, club)
     }
   })
+  // Las rojas simuladas también cuentan para sanciones y estadísticas, como en el motor completo.
+  if (club) for (const c of res.c || []) {
+    const p = st.players[c[1]]
+    if (!p) continue
+    p.stats.red = (p.stats.red || 0) + 1
+    if (c[2] === 'YR') p.stats.yel = (p.stats.yel || 0) + 1
+    if (discipline) {
+      p.newSusp = (p.newSusp || 0) + (c[2] === 'YR' ? 1 : randInt(1, 3))
+      p.suspReason = c[2] === 'YR' ? 'Expulsión por doble amarilla' : 'Tarjeta roja directa'
+    }
+  }
   for (const g of res.g) {
     const p = st.players[g[1]]
     if (p) { if (club) p.stats.goals++; bumpP(ps, p.id, 1) }
@@ -880,7 +892,7 @@ function simDayInner(st, date, fs, { fast = false, results = null } = {}) {
       const full = f.comp === ul && (!ugf || f.stage !== ugf.rrIdx || f.group === ugf.gi)
       if (pre) applyResult(st, f, pre)
       else if (!fast && (full || userMatch)) applyResult(st, f, simulateFixture(st, f, { userTactics: userMatch }))
-      else applyQuick(st, f, quickSim(st, f, { agg: aggregateBefore(st, f) }))
+      else applyQuick(st, f, quickSim(st, f, { agg: aggregateBefore(st, f) }), { discipline: !fast })
       markPlayed(st, f); marked = true
       if (st.comps[f.comp]?.kind === 'cont') contMatchCoef(st, f)
       if (!fast && f.r.full) updateMorale(st, f)
