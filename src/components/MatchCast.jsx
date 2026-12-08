@@ -78,6 +78,7 @@ export function Jersey({ kit, num, className, uid }) {
         {kit?.pattern === 'stripes' && [13, 19, 25].map((x) => <rect key={x} x={x} y="4" width="3" height="32" fill={s} />)}
         {kit?.pattern === 'hoops' && [14, 22, 30].map((y) => <rect key={y} x="0" y={y} width="40" height="4" fill={s} />)}
         {kit?.pattern === 'sash' && <path d="M8 6 L14 6 L34 36 L28 36 Z" fill={s} />}
+        {kit?.pattern === 'sashdual' && <g><path d="M8 6 L11 6 L31 36 L28 36 Z" fill={s} /><path d="M11 6 L14 6 L34 36 L31 36 Z" fill="#1648ab" /></g>}
         {kit?.pattern === 'halves' && <rect x="20" y="0" width="20" height="40" fill={s} />}
         {kit?.pattern === 'checks' && <g fill={s}><rect x="0" y="0" width="20" height="20" /><rect x="20" y="20" width="20" height="20" /></g>}
         {kit?.pattern === 'center' && <rect x="17" y="0" width="6" height="40" fill={s} />}
