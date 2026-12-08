@@ -94,8 +94,8 @@ export function Jersey({ kit, num, className, uid }) {
 }
 
 // ───────────── línea de tiempo vertical con los eventos ─────────────
-const KEY_TYPES = new Set(['goal', 'penalty_missed', 'yellow', 'red', 'second_yellow', 'sub', 'injury', 'var', 'penalty_awarded'])
-const LABELS = { kickoff: () => '¡Comienza el partido!', half_time: (e) => `Descanso · ${e.score[0]}-${e.score[1]}`, second_half: () => 'Comienza la 2ª parte', full_time: (e) => `Final · ${e.score[0]}-${e.score[1]}` }
+const KEY_TYPES = new Set(['goal', 'penalty_missed', 'yellow', 'red', 'second_yellow', 'sub', 'injury', 'var', 'penalty_awarded', 'shootout_kick'])
+const LABELS = { kickoff: () => '¡Comienza el partido!', half_time: (e) => `Descanso · ${e.score[0]}-${e.score[1]}`, second_half: () => 'Comienza la 2ª parte', extra_start: () => 'Comienza la prórroga', extra_half: () => 'Segunda parte de la prórroga', shootout_start: () => 'Tanda de penaltis', full_time: (e) => `Final · ${e.score[0]}-${e.score[1]}` }
 export function timelineRows(events) {
   const rows = []
   for (const e of events) {
@@ -108,6 +108,7 @@ const VAR_WHY = { offside: 'Fuera de juego', hand: 'Mano', foul: 'Falta previa',
 function pillText(e, m) {
   const sh = (pid) => m.players[pid]?.name || ''
   switch (e.type) {
+    case 'shootout_kick': return { title: sh(e.pid), sub: `${e.converted ? 'Penalti marcado' : 'Penalti fallado'} · ${e.shootoutScore?.join('-')}` }
     case 'goal': return { title: sh(e.pid), sub: e.penalty ? 'De penalti' : e.pid2 ? `Asist.: ${sh(e.pid2)}` : 'Gol' }
     case 'save': return { title: sh(e.pid), sub: `Parada de ${sh(e.pid2) || 'el portero'}` }
     case 'chance': return { title: sh(e.pid), sub: e.outcome === 'post' ? '¡Al palo!' : 'Ocasión fallada' }
@@ -212,6 +213,7 @@ export function EventTimeline({ rows, m, kits }) {
   )
 }
 function minuteOf(e) {
+  if (e.phase === 'penalties') return 'PEN'
   if (e.phase === 'first_half' && e.minute > 45) return `45+${e.minute - 45}'`
   if ((e.phase === 'second_half' || e.phase === 'full_time') && e.minute > 90) return `90+${e.minute - 90}'`
   return `${e.minute}'`

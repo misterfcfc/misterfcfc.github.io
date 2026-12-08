@@ -11,6 +11,7 @@ import { fmtDateWeek, fmtInt, matchRatingClass, goalMinute, spanText } from '../
 
 const ICON = {
   goal: <BallIcon className="w-4 h-4 text-accent-green" />, yellow: <CardIcon color="#f59e0b" />, red: <CardIcon color="#ef4444" />, second_yellow: <CardIcon color="#ef4444" />,
+  shootout_kick: <BallIcon className="w-4 h-4 text-accent-gold" />,
   sub: <SubIcon />, injury: <CrossIcon />, penalty_missed: <BallIcon className="w-4 h-4 text-accent-red" />,
   var: <span className="px-[3px] rounded-[3px] bg-sky-400 text-[8px] leading-[12px] font-black text-[#082f49]">VAR</span>,
 }
@@ -84,7 +85,7 @@ export default function MatchReportModal({ fixtureId, fresh, back, tab: tab0, sc
                   <li key={i} className={cx('flex items-center gap-3 text-sm', e.side === 'away' && 'flex-row-reverse text-right')}>
                     <span className="font-heading font-bold text-xs text-text-muted w-10 tabular-nums">{eventMinuteLabel(e)}</span>
                     <span className="w-5 flex justify-center">{ICON[e.type] || null}</span>
-                    <span className="text-text-body">{e.type === 'sub' ? <>{name(e.pid)} <span className="text-text-muted">por {name(e.pid2)}</span></> : e.type === 'goal' ? <b className="text-text-primary">{name(e.pid)}{e.penalty ? ' (p)' : ''}{e.pid2 ? <span className="font-normal text-text-muted"> · asist. {name(e.pid2)}</span> : null}</b> : e.type === 'injury' ? <>{name(e.pid)} <span className="text-text-muted">· {e.injury}{e.days ? ` (${spanText(e.days)} de baja)` : ''}</span></> : e.type === 'penalty_missed' ? <>{name(e.pid)} <span className="text-text-muted">falla un penalti</span></> : e.type === 'var' ? <>{name(e.pid)} <span className="text-text-muted">· gol anulado por el VAR</span></> : name(e.pid)}</span>
+                    <span className="text-text-body">{e.type === 'shootout_kick' ? <>{name(e.pid)} <span className="text-text-muted">· {e.converted ? 'penalti marcado' : 'penalti fallado'} · {e.shootoutScore?.join('-')}</span></> : e.type === 'sub' ? <>{name(e.pid)} <span className="text-text-muted">por {name(e.pid2)}</span></> : e.type === 'goal' ? <b className="text-text-primary">{name(e.pid)}{e.penalty ? ' (p)' : ''}{e.pid2 ? <span className="font-normal text-text-muted"> · asist. {name(e.pid2)}</span> : null}</b> : e.type === 'injury' ? <>{name(e.pid)} <span className="text-text-muted">· {e.injury}{e.days ? ` (${spanText(e.days)} de baja)` : ''}</span></> : e.type === 'penalty_missed' ? <>{name(e.pid)} <span className="text-text-muted">falla un penalti</span></> : e.type === 'var' ? <>{name(e.pid)} <span className="text-text-muted">· gol anulado por el VAR</span></> : name(e.pid)}</span>
                   </li>
                 ))}
                 {events.length === 0 && <li className="text-sm text-text-muted text-center">Sin incidencias destacadas.</li>}

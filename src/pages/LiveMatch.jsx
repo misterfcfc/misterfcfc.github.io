@@ -30,9 +30,9 @@ function EventIcon({ type }) {
 }
 
 // prioridad de los comentarios: de cada minuto se narra lo más importante
-const NARRATE = ['goal', 'var', 'var_check', 'penalty_awarded', 'red', 'second_yellow', 'penalty_missed', 'chance', 'save', 'yellow', 'injury', 'sub', 'off', 'blocked', 'tactic', 'corner', 'foul', 'offside', 'flow', 'kickoff', 'second_half', 'half_time', 'full_time', 'stoppage']
-const URGENT = new Set(['goal', 'var', 'var_check', 'penalty_awarded', 'red', 'second_yellow', 'penalty_missed', 'kickoff', 'half_time', 'full_time', 'second_half'])
-const NO_MINUTE = new Set(['kickoff', 'half_time', 'full_time', 'second_half', 'stoppage'])
+const NARRATE = ['goal', 'var', 'var_check', 'penalty_awarded', 'red', 'second_yellow', 'penalty_missed', 'chance', 'save', 'yellow', 'injury', 'sub', 'off', 'blocked', 'tactic', 'corner', 'foul', 'offside', 'flow', 'kickoff', 'second_half', 'half_time', 'full_time', 'extra_start', 'extra_half', 'shootout_start', 'shootout_kick', 'stoppage']
+const URGENT = new Set(['goal', 'var', 'var_check', 'penalty_awarded', 'red', 'second_yellow', 'penalty_missed', 'kickoff', 'half_time', 'full_time', 'second_half', 'extra_start', 'extra_half', 'shootout_start', 'shootout_kick'])
+const NO_MINUTE = new Set(['kickoff', 'half_time', 'full_time', 'second_half', 'extra_start', 'extra_half', 'shootout_start', 'shootout_kick', 'stoppage'])
 const SpeakerIcon = ({ on }) => on
   ? <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" /></svg>
   : <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M17 9l5 6M22 9l-5 6" /></svg>
@@ -253,7 +253,7 @@ export default function LiveMatch() {
     const ph = ended ? 'end' : m.phase === 'half_time' ? (busy ? null : 'half') : m.phase === 'pre_match' ? null : 'play'
     if (!ph || ph === crowdPhase.current) return
     crowdPhase.current = ph
-    if (ph === 'end') crowd.fullTime(m.score.home > m.score.away ? 'win' : m.score.home === m.score.away ? 'draw' : 'loss')
+    if (ph === 'end') crowd.fullTime(m.shootout ? (m.shootout.score[0] > m.shootout.score[1] ? 'win' : 'loss') : m.score.home > m.score.away ? 'win' : m.score.home === m.score.away ? 'draw' : 'loss')
     else crowd.phase(ph)
   })
 
@@ -261,7 +261,8 @@ export default function LiveMatch() {
   const feed = (commentary ? shown : shown.filter((e) => e.important || ['kickoff', 'half_time', 'full_time', 'second_half', 'var'].includes(e.type))).slice().reverse()
   const mvp = m.finished ? mvpOf(m) : null
   const userGoals = m.score[user], oppGoals = m.score[opp]
-  const result = userGoals > oppGoals ? 'win' : userGoals === oppGoals ? 'draw' : 'loss'
+  const ps = m.shootout?.score
+  const result = ps && m.finished ? (ps[user === 'home' ? 0 : 1] > ps[user === 'home' ? 1 : 0] ? 'win' : 'loss') : userGoals > oppGoals ? 'win' : userGoals === oppGoals ? 'draw' : 'loss'
 
   const others = useMemo(() => Object.entries(live.others).map(([fid, res]) => ({ fid, res })), [live.others])
   const otherVisible = (e) => m.phase !== 'pre_match' && (m.finished || (e.phase === 'first_half' && (m.phase !== 'first_half' || e.minute <= m.minute)) || (e.phase === 'second_half' && m.phase === 'second_half' && e.minute <= m.minute))
@@ -413,7 +414,8 @@ export default function LiveMatch() {
                   <span className="min-w-0">{compLabel}</span>
                 </div>
                 <div key={pop} data-testid="score" className={cx('font-osm font-bold leading-none tabular-nums text-text-primary text-[40px] sm:text-[60px]', pop > 0 && 'animate-goal-pop')}>{ds.home}<span className="mx-1.5 sm:mx-3 text-text-muted">-</span>{ds.away}</div>
-                {m.koNote && <div className="mt-0.5 max-w-[46vw] truncate text-[10px] sm:text-[11px] font-semibold text-accent-gold">{m.koNote}</div>}
+                {m.shootout && <div className="mt-0.5 text-[11px] font-bold text-accent-gold" data-testid="marcador-penaltis">Penaltis {m.shootout.score[0]} - {m.shootout.score[1]}</div>}
+                {m.koNote && !m.shootout && <div className="mt-0.5 max-w-[46vw] truncate text-[10px] sm:text-[11px] font-semibold text-accent-gold">{m.koNote}</div>}
               </div>
               {teamBlock('away')}
             </div>
@@ -487,6 +489,7 @@ export default function LiveMatch() {
             <div className="absolute inset-x-0 bottom-[max(10px,env(safe-area-inset-bottom))] z-20 flex justify-center px-3">
               <div className="osm-panel osm-bubble-in w-full max-w-[560px] rounded-[24px] p-4 sm:p-5 text-center">
                 <div className={cx('font-osm text-[36px] sm:text-[44px] font-extrabold italic uppercase leading-none', result === 'win' ? 'text-accent-green' : result === 'draw' ? 'text-text-primary' : 'text-accent-red')}>{result === 'win' ? 'Victoria' : result === 'draw' ? 'Empate' : 'Derrota'}</div>
+                {m.shootout && <p className="mt-1 text-sm font-semibold text-accent-gold">Penaltis: {m.shootout.score[0]} - {m.shootout.score[1]}</p>}
                 {m.summary && <p className="mt-2 text-[13px] sm:text-sm text-text-body leading-snug">{m.summary}</p>}
                 {mvp && <p className="mt-1 text-xs text-text-muted">MVP: <b className="text-text-primary">{m.players[mvp.pid]?.name}</b> ({mvp.r.toFixed(1)})</p>}
                 <div className="mt-4 flex justify-center gap-2">

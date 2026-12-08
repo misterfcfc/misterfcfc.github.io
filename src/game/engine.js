@@ -523,10 +523,12 @@ function simMinute(m) {
 
 export function displayMinute(m) {
   if (m.phase === 'first_half' && m.minute > 45) return `45+${m.minute - 45}`
-  if ((m.phase === 'second_half' || m.phase === 'full_time') && m.minute > 90) return `90+${m.minute - 90}`
+  if (m.phase === 'penalties') return 'PEN'
+  if ((m.phase === 'second_half' || (m.phase === 'full_time' && !m.extraPlayed)) && m.minute > 90) return `90+${m.minute - 90}`
   return String(m.minute)
 }
 export function eventMinuteLabel(e) {
+  if (e.phase === 'penalties') return 'PEN'
   if (e.phase === 'first_half' && e.minute > 45) return `45+${e.minute - 45}'`
   if ((e.phase === 'second_half' || e.phase === 'full_time') && e.minute > 90) return `90+${e.minute - 90}'`
   return `${e.minute}'`
@@ -548,6 +550,7 @@ export function tick(m) {
     return m.phase
   }
   if (m.phase === 'half_time') return m.phase
+  if (m.phase === 'penalties') { shootoutKick(m); return m.phase }
   m.minute++
   if (m.pendingVar) resolveVar(m)
   simMinute(m)
@@ -562,9 +565,52 @@ export function tick(m) {
     }
   } else if (m.phase === 'second_half') {
     if (m.minute === 90 && m.stoppage2 > 0) addEvent(m, { type: 'stoppage', text: say('stoppage', { n: m.stoppage2 }) })
-    if (m.minute >= 90 + m.stoppage2) { if (m.pendingVar) resolveVar(m); finish(m) }
+    if (m.minute >= 90 + m.stoppage2) {
+      if (m.pendingVar) resolveVar(m)
+      if (m.koResolved && aggregateTied(m)) {
+        m.score90 = [m.score.home, m.score.away]
+        if (m.ko === 'pk') startShootout(m)
+        else { m.extraPlayed = true; m.minute = 90; m.phase = 'extra_first'; addEvent(m, { type: 'extra_start', text: '¡Comienza la prórroga!' }) }
+      } else finish(m)
+    }
+  } else if (m.phase === 'extra_first' && m.minute >= 105) {
+    if (m.pendingVar) resolveVar(m)
+    m.phase = 'extra_second'
+    addEvent(m, { type: 'extra_half', text: 'Descanso de la prórroga. Comienza la segunda parte.' })
+  } else if (m.phase === 'extra_second' && m.minute >= 120) {
+    if (m.pendingVar) resolveVar(m)
+    if (m.ko === 'pens' && aggregateTied(m)) startShootout(m)
+    else finish(m)
   }
   return m.phase
+}
+
+function aggregateTied(m) {
+  const a = m.aggregate || [0, 0]
+  return m.score.home + a[0] === m.score.away + a[1]
+}
+
+function startShootout(m) {
+  m.phase = 'penalties'
+  m.shootout = { score: [0, 0], kicks: [] }
+  addEvent(m, { type: 'shootout_start', text: '¡La eliminatoria se decide en los penaltis!' })
+}
+
+function shootoutKick(m) {
+  const sh = m.shootout
+  const side = sh.kicks.length % 2, key = side ? 'away' : 'home'
+  const slots = m.sides[key].onPitch
+  const ownKicks = sh.kicks.filter((k) => k.side === side).length
+  const ordered = [...slots].sort((a, b) => (m.players[b.pid].attrs?.ATA ?? 50) - (m.players[a.pid].attrs?.ATA ?? 50))
+  const pid = ordered.length ? ordered[ownKicks % ordered.length].pid : null
+  const player = m.players[pid]
+  const converted = chance(clamp(0.74 + ((player?.ovr ?? 70) - 70) * 0.004, 0.6, 0.86))
+  if (converted) sh.score[side]++
+  sh.kicks.push({ side, pid, converted })
+  addEvent(m, { type: 'shootout_kick', side: key, pid, converted, shootoutScore: [...sh.score], important: true, text: `${nm(m, pid) || m.sides[key].name}: ${converted ? '¡gol!' : '¡fallado!'} · Penaltis ${sh.score[0]}-${sh.score[1]}` })
+  const nh = sh.kicks.filter((k) => k.side === 0).length, na = sh.kicks.length - nh
+  const [h, a] = sh.score
+  if ((nh <= 5 && na <= 5 && (h > a + (5 - na) || a > h + (5 - nh))) || (nh >= 5 && na >= 5 && nh === na && h !== a)) finish(m)
 }
 
 export function startSecondHalf(m) {
@@ -613,6 +659,7 @@ function finish(m) {
   m.stats.away.possession = 100 - m.stats.home.possession
   addEvent(m, { type: 'full_time', text: say('fullTime', { ...ctxBase(m), hs, as }) })
   m.summary = matchSummary({ home: m.sides.home.name, away: m.sides.away.name, hs, as, venue: m.venue })
+  if (m.shootout) { const [h, a] = m.shootout.score; m.summary += ` ${h > a ? m.sides.home.name : m.sides.away.name} gana la tanda de penaltis por ${h}-${a}.` }
 }
 
 export function liveStats(m) {
@@ -681,7 +728,9 @@ export function mvpOf(m) {
 
 // Resumen compacto para guardar en el calendario y procesar estadísticas
 export function matchResult(m) {
-  const res = { hs: m.score.home, as: m.score.away, sides: {}, events: [], mvp: mvpOf(m), summary: m.summary }
+  const res = { hs: m.score.home, as: m.score.away, sides: {}, events: [], mvp: mvpOf(m), summary: m.summary, koResolved: !!m.koResolved }
+  if (m.extraPlayed) { res.et = 1; res.hs90 = m.score90[0]; res.as90 = m.score90[1] }
+  if (m.shootout) { res.pens = [...m.shootout.score]; res.shootout = m.shootout.kicks.map((k) => ({ ...k })) }
   for (const k of ['home', 'away']) {
     const s = m.sides[k]
     const end = m.minute
@@ -701,6 +750,6 @@ export function matchResult(m) {
       subs: s.subs,
     }
   }
-  res.events = m.events.filter((e) => e.important).map((e) => ({ minute: e.minute, phase: e.phase, type: e.type, side: e.side, pid: e.pid, pid2: e.pid2, penalty: e.penalty || undefined, injury: e.injury, days: e.type === 'injury' ? e.days : undefined, decision: e.decision, reason: e.reason }))
+  res.events = m.events.filter((e) => e.important).map((e) => ({ minute: e.minute, phase: e.phase, type: e.type, side: e.side, pid: e.pid, pid2: e.pid2, penalty: e.penalty || undefined, injury: e.injury, converted: e.converted, shootoutScore: e.shootoutScore, days: e.type === 'injury' ? e.days : undefined, decision: e.decision, reason: e.reason }))
   return res
 }

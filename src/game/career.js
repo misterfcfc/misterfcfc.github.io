@@ -613,6 +613,9 @@ export function createLiveMatch(st, f) {
   m.compLabel = isFriendly(st, f) ? roundLabel(st, f) : `${compName(st, f.comp, true)} · ${roundLabel(st, f)}`
   m.comp = f.comp
   const agg = aggregateBefore(st, f)
+  m.ko = f.ko
+  m.koResolved = ['pens', 'pk', 'etseed'].includes(f.ko)
+  m.aggregate = agg || [0, 0]
   const tieTxt = f.ko === 'etseed' ? 'prórroga y, si persiste, pasa el mejor clasificado' : f.ko === 'seed' ? 'pasa el mejor clasificado' : f.ko === 'pk' ? 'penaltis (sin prórroga)' : 'prórroga y penaltis'
   if (agg) m.koNote = `Ida: ${st.clubs[f.a].short} ${agg[1]}-${agg[0]} ${st.clubs[f.h].short} · si el global acaba empatado, ${tieTxt}`
   else if (f.ko && !f.leg) m.koNote = `Eliminatoria a partido único: si hay empate, ${tieTxt}`
@@ -641,7 +644,7 @@ export function applyResult(st, f, res) {
   const compact = { hs: res.hs, as: res.as, att: res.attendance, g: [], c: [], mvp: res.mvp ? res.mvp.pid : null }
   for (const k of ['home', 'away']) {
     const s = res.sides[k]
-    for (const g of s.goals) compact.g.push([k === 'home' ? 0 : 1, g.pid, g.assist || 0, g.minute, g.type === 'penalty' ? 1 : 0, g.phase === 'first_half' && g.minute > 45 ? 1 : 0])
+    for (const g of s.goals) compact.g.push([k === 'home' ? 0 : 1, g.pid, g.assist || 0, g.minute, g.type === 'penalty' ? 1 : 0, g.phase === 'extra_first' || g.phase === 'extra_second' ? 2 : g.phase === 'first_half' && g.minute > 45 ? 1 : 0])
   }
   for (const e of res.events) {
     if (e.type === 'yellow') compact.c.push([e.side === 'home' ? 0 : 1, e.pid, 'Y', e.minute])
@@ -664,8 +667,11 @@ export function applyResult(st, f, res) {
     // en partidos ajenos solo se guardan los titulares (para la ficha del partido)
     compact.xi = [res.sides.home.starters, res.sides.away.starters]
   }
+  if (res.et) { compact.et = 1; compact.hs90 = res.hs90; compact.as90 = res.as90 }
+  if (res.pens) compact.pens = res.pens
+  if (res.shootout) compact.shootout = res.shootout
   f.r = compact
-  extraTime(st, f, compact, aggregateBefore(st, f))
+  if (!res.koResolved) extraTime(st, f, compact, aggregateBefore(st, f))
   // amistoso de pretemporada: solo cansancio y lesiones (sin estadísticas, tarjetas ni sanciones)
   const friendly = isFriendly(st, f)
   const ps = friendly ? null : st.pstats[f.comp] || (st.pstats[f.comp] = {})
