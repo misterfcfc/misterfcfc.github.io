@@ -82,3 +82,32 @@ Cobertura parcial: esto no verifica al resto de los más de 4.000 clubes. Los da
 - Falkirk: https://en.wikipedia.org/wiki/Falkirk_F.C. — `_falkirk2627h`
 - Sevilla FC: https://en.wikipedia.org/wiki/Sevilla_FC — `_sevilla2627h`
 - Cúcuta Deportivo: https://en.wikipedia.org/wiki/Cúcuta_Deportivo — `_CDl20261`
+
+## Cuarta tanda
+
+- Rio Ave: https://en.wikipedia.org/wiki/Rio_Ave_F.C. — `_rioave2627h`
+- NEC Nijmegen: https://en.wikipedia.org/wiki/NEC_Nijmegen — `_nec2627h`
+- Salford City: https://en.wikipedia.org/wiki/Salford_City_F.C. — `_salford2627h`
+- Hartlepool United: https://en.wikipedia.org/wiki/Hartlepool_United_F.C. — `_hartlepool2627h`
+- Dundee: https://en.wikipedia.org/wiki/Dundee_F.C. — `_dundee2627h`
+- Motherwell: https://en.wikipedia.org/wiki/Motherwell_F.C. — `_motherwell2627h`
+- Arbroath: https://en.wikipedia.org/wiki/Arbroath_F.C. — `_arbroath2627h`
+- RCD Espanyol: https://en.wikipedia.org/wiki/RCD_Espanyol — `_rcde2627h`
+- Racing de Santander: https://en.wikipedia.org/wiki/Racing_de_Santander — `_santander2627h`
+- Levante UD: https://en.wikipedia.org/wiki/Levante_UD — `_levante2627h`
+- Bayer Leverkusen: https://en.wikipedia.org/wiki/Bayer_04_Leverkusen — `_bayer2627h`
+- FC Cologne: https://en.wikipedia.org/wiki/1._FC_Köln — `_koeln2627h`
+- Schalke 04: https://en.wikipedia.org/wiki/FC_Schalke_04 — `_schalke2627h`
+- 1. FC Magdeburg: https://en.wikipedia.org/wiki/1._FC_Magdeburg — `_magdeburg2627h`
+- 1. FC Nürnberg: https://en.wikipedia.org/wiki/1._FC_Nürnberg — `_nurnberg2627h`
+- Hertha Berlin: https://en.wikipedia.org/wiki/Hertha_BSC — `_hertha2627h`
+- Omonia Nicosia: https://en.wikipedia.org/wiki/AC_Omonia — `_omonia2627h`
+- CFR Cluj-Napoca: https://en.wikipedia.org/wiki/CFR_Cluj — `_cfrcluj2627h`
+- Gimnàstic: https://en.wikipedia.org/wiki/Gimnàstic_de_Tarragona — `_tarragona2627h`
+- Hibernian: https://en.wikipedia.org/wiki/Hibernian_F.C. — `_hibernian2627h`
+- FC Barcelona: https://en.wikipedia.org/wiki/FC_Barcelona — `_barcelona2627h`
+- Borussia Mönchengladbach: https://en.wikipedia.org/wiki/Borussia_Mönchengladbach — `_gladbach2627h`
+- RB Leipzig: https://en.wikipedia.org/wiki/RB_Leipzig — `_rbl2627hh`
+- CSU Craiova: https://en.wikipedia.org/wiki/CS_Universitatea_Craiova — `_craiova2627h`
+
+Se descartó la coincidencia del CD Guadalajara español con el club mexicano de igual nombre.
