@@ -1,3 +1,4 @@
+import { RedCards, RedCardDetails, expulsions } from '../components/RedCards'
 // Eliminatoria a ida y vuelta: el global y los dos partidos, cada uno con su marcador y sus goleadores (se abre al tocar
 // el cruce en el cuadro, o desde el informe de cualquiera de los dos partidos)
 import { useRef } from 'react'
@@ -67,11 +68,11 @@ function TeamRow({ id, score, w }) {
 }
 
 // Un equipo en el marcador de cada partido: escudo y nombre debajo
-function Side({ id }) {
+function Side({ id, f, side }) {
   const { state } = useGame()
   return (
     <div className="flex flex-col items-center gap-1 min-w-0">
-      <Crest id={id} className="w-10 h-10" />
+      <span className="inline-flex items-center gap-2"><Crest id={id} className="w-10 h-10" /><RedCards cards={expulsions(f, side)} players={state.players} team={state.clubs[id]?.name} /></span>
       <span className={cx('text-[13px] font-semibold text-center leading-tight break-words max-w-full', id === state.clubId ? 'text-accent' : 'text-text-primary')}>{state.clubs[id]?.name || '—'}</span>
     </div>
   )
@@ -110,13 +111,13 @@ function LegCard({ f, onOpen }) {
       </div>
       <div className="px-3 py-3">
         <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2">
-          <Side id={f.h} />
+          <Side id={f.h} f={f} side={0} />
           <div className="pt-1.5 text-center min-w-[64px]">
             {r
               ? <div className="font-heading text-3xl font-extrabold tabular-nums text-text-primary leading-none" data-testid="marcador">{r.hs}<span className="text-text-muted mx-1">:</span>{r.as}</div>
               : <div className="text-xs font-semibold text-text-muted pt-1.5">Por jugar</div>}
           </div>
-          <Side id={f.a} />
+          <Side id={f.a} f={f} side={1} />
         </div>
         {note && <div className="text-center text-[11px] text-text-secondary mt-2">{note}</div>}
         {r && (r.g?.length > 0 ? (
@@ -125,6 +126,7 @@ function LegCard({ f, onOpen }) {
             <ul className="space-y-1">{goals(1).map((x) => <Goal key={x.pid} s={x} />)}</ul>
           </div>
         ) : r.hs + r.as === 0 ? <div className="text-center text-[11px] text-text-muted mt-2">Sin goles</div> : null)}
+        <RedCardDetails f={f} players={state.players} />
         {r && onOpen && <div className="mt-3 flex justify-center"><Button size="sm" variant="secondary" onClick={onOpen}>Ver el partido</Button></div>}
       </div>
     </section>

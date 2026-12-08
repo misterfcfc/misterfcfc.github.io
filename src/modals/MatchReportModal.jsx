@@ -1,3 +1,4 @@
+import { RedCards, RedCardDetails, expulsions } from '../components/RedCards'
 import { useRef, useState } from 'react'
 import { useGame } from '../store'
 import { Modal, ModalHeader, Button, Crest, cx, BallIcon, CardIcon, SubIcon, CrossIcon, PosBadge } from '../components/ui'
@@ -50,14 +51,15 @@ export default function MatchReportModal({ fixtureId, fresh, back, tab: tab0, sc
       <div className="px-5 pt-5 pb-4 border-b border-border-default">
         <div className="flex flex-wrap items-center justify-center gap-2 mb-3"><CompBadge small compId={f.comp} /><span className="text-xs text-text-muted">{roundLabel(state, f)}</span>{result && <span className={cx('text-xs font-bold', result[1])}>· {result[0]}</span>}</div>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-          <div className="flex flex-col items-center gap-1.5"><Crest id={f.h} className="w-14 h-14" /><span className="font-heading text-base font-bold text-text-primary text-center leading-tight">{state.clubs[f.h].name}</span></div>
+          <div className="flex flex-col items-center gap-1.5"><span className="inline-flex items-center gap-2"><Crest id={f.h} className="w-14 h-14" /><RedCards cards={expulsions(f, 0)} players={state.players} team={state.clubs[f.h]?.name} /></span><span className="font-heading text-base font-bold text-text-primary text-center leading-tight">{state.clubs[f.h].name}</span></div>
           <div className="text-center"><div className="font-heading text-5xl font-extrabold tabular-nums text-text-primary">{r.hs}<span className="text-text-muted mx-1.5">:</span>{r.as}</div>{scoreNote(f) && <div className="text-xs text-text-secondary mt-1">{r.pens ? `Penaltis ${r.pens[0]}-${r.pens[1]}` : 'Tras la prórroga'}{r.et && r.hs90 != null ? ` · 90': ${r.hs90}-${r.as90}` : ''}</div>}</div>
-          <div className="flex flex-col items-center gap-1.5"><Crest id={f.a} className="w-14 h-14" /><span className="font-heading text-base font-bold text-text-primary text-center leading-tight">{state.clubs[f.a].name}</span></div>
+          <div className="flex flex-col items-center gap-1.5"><span className="inline-flex items-center gap-2"><Crest id={f.a} className="w-14 h-14" /><RedCards cards={expulsions(f, 1)} players={state.players} team={state.clubs[f.a]?.name} /></span><span className="font-heading text-base font-bold text-text-primary text-center leading-tight">{state.clubs[f.a].name}</span></div>
         </div>
         <div className="grid grid-cols-2 gap-8 mt-3 text-xs text-text-muted">
           <div className="text-right space-y-0.5">{goals(0).map((g, i) => <div key={i}>{name(g[1])} {goalMinute(g)}{g[4] ? ' (p)' : ''} <BallIcon className="w-3 h-3 inline text-text-muted" /></div>)}</div>
           <div className="space-y-0.5">{goals(1).map((g, i) => <div key={i}><BallIcon className="w-3 h-3 inline text-text-muted" /> {name(g[1])} {goalMinute(g)}{g[4] ? ' (p)' : ''}</div>)}</div>
         </div>
+        <RedCardDetails f={f} players={state.players} />
         {r.mvp && <div className="text-center text-xs text-text-muted mt-3">MVP: <button type="button" onClick={() => openPlayer(r.mvp)} className="font-semibold text-text-primary hover:text-accent">{state.players[r.mvp]?.name}</button></div>}
         {f.leg > 0 && <LegsSummary f={f} onOpenTie={openTie} onOpenLeg={openLeg} />}
       </div>

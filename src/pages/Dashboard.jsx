@@ -1,3 +1,4 @@
+import { RedCards, RedCardDetails, expulsions } from '../components/RedCards'
 import { useMemo } from 'react'
 import { useGame } from '../store'
 import { Card, CardLink, Crest, Button, cx, Chip, PitchIcon, SearchIcon, Empty, ChevronRight, FormChips, PosBadge } from '../components/ui'
@@ -174,10 +175,11 @@ function LastResultCard() {
         <span className="text-[11px] text-text-muted truncate">{compName(state, f.comp, true)} · {roundLabel(state, f)} · {fmtDateWeek(f.date)}</span>
       </div>
       <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-        <div className="flex flex-col items-center gap-1.5 min-w-0"><Crest id={f.h} className="w-11 h-11" /><span className="text-xs font-semibold text-text-body truncate max-w-full">{state.clubs[f.h].name}</span></div>
+        <div className="flex flex-col items-center gap-1.5 min-w-0"><span className="inline-flex items-center gap-2"><Crest id={f.h} className="w-11 h-11" /><RedCards cards={expulsions(f, 0)} players={state.players} team={state.clubs[f.h]?.name} /></span><span className="text-xs font-semibold text-text-body truncate max-w-full">{state.clubs[f.h].name}</span></div>
         <div className="text-center"><div className="font-heading text-4xl font-bold tabular-nums text-text-primary tracking-tight">{f.r.hs}<span className="text-text-faint mx-1.5">–</span>{f.r.as}</div>{scoreNote(f) && <div className="text-[11px] text-text-muted">{scoreNote(f)}</div>}</div>
-        <div className="flex flex-col items-center gap-1.5 min-w-0"><Crest id={f.a} className="w-11 h-11" /><span className="text-xs font-semibold text-text-body truncate max-w-full">{state.clubs[f.a].name}</span></div>
+        <div className="flex flex-col items-center gap-1.5 min-w-0"><span className="inline-flex items-center gap-2"><Crest id={f.a} className="w-11 h-11" /><RedCards cards={expulsions(f, 1)} players={state.players} team={state.clubs[f.a]?.name} /></span><span className="text-xs font-semibold text-text-body truncate max-w-full">{state.clubs[f.a].name}</span></div>
       </div>
+      <RedCardDetails f={f} players={state.players} />
       {(f.r.g.length > 0) && (
         <div className="mt-3 grid grid-cols-2 gap-4 text-[11px] text-text-muted border-t border-border-default pt-3">
           <div className="space-y-0.5 text-center">{scorers(0).map((s, i) => <div key={i}>{s}</div>)}</div>

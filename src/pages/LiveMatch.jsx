@@ -1,3 +1,4 @@
+import { RedCards } from '../components/RedCards'
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useGame } from '../store'
 import { Crest, Button, cx, PauseIcon, PlayIcon, FastIcon, SkipIcon, BallIcon, CardIcon, SubIcon, CrossIcon, XIcon, PosBadge, RatingBadge, FitnessBar, Segmented } from '../components/ui'
@@ -263,11 +264,13 @@ export default function LiveMatch() {
   const result = userGoals > oppGoals ? 'win' : userGoals === oppGoals ? 'draw' : 'loss'
 
   const others = useMemo(() => Object.entries(live.others).map(([fid, res]) => ({ fid, res })), [live.others])
+  const otherVisible = (e) => m.phase !== 'pre_match' && (m.finished || (e.phase === 'first_half' && (m.phase !== 'first_half' || e.minute <= m.minute)) || (e.phase === 'second_half' && m.phase === 'second_half' && e.minute <= m.minute))
+  const otherReds = (res, side) => res.events.filter((e) => e.side === side && (e.type === 'red' || e.type === 'second_yellow') && otherVisible(e)).map((e) => [side === 'home' ? 0 : 1, e.pid, e.type === 'red' ? 'R' : 'YR', e.minute])
   const otherScore = (res) => {
     let hs = 0, as = 0
     for (const e of res.events) {
       if (e.type !== 'goal') continue
-      const visible = m.finished || (e.phase === 'first_half' && (m.phase !== 'first_half' || e.minute <= m.minute)) || (e.phase === 'second_half' && m.phase === 'second_half' && e.minute <= m.minute)
+      const visible = otherVisible(e)
       if (visible) { if (e.side === 'home') hs++; else as++ }
     }
     return [hs, as]
@@ -369,9 +372,9 @@ export default function LiveMatch() {
         const [hs, as] = otherScore(res)
         return (
           <div key={fid} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2 rounded-lg bg-surface-700/50">
-            <span className="flex items-center justify-end gap-2 min-w-0 text-sm text-text-body"><span className="truncate">{state.clubs[f.h].name}</span><Crest id={f.h} className="w-5 h-5" /></span>
+            <span className="flex items-center justify-end gap-2 min-w-0 text-sm text-text-body"><span className="truncate">{state.clubs[f.h].name}</span><RedCards cards={otherReds(res, 'home')} players={state.players} team={state.clubs[f.h].name} /><Crest id={f.h} className="w-5 h-5" /></span>
             <span className="px-2 py-0.5 rounded-md bg-surface-700 font-heading font-bold text-text-primary tabular-nums text-sm min-w-12 text-center">{m.phase === 'pre_match' ? '-' : `${hs} - ${as}`}</span>
-            <span className="flex items-center gap-2 min-w-0 text-sm text-text-body"><Crest id={f.a} className="w-5 h-5" /><span className="truncate">{state.clubs[f.a].name}</span></span>
+            <span className="flex items-center gap-2 min-w-0 text-sm text-text-body"><Crest id={f.a} className="w-5 h-5" /><RedCards cards={otherReds(res, 'away')} players={state.players} team={state.clubs[f.a].name} /><span className="truncate">{state.clubs[f.a].name}</span></span>
           </div>
         )
       })}

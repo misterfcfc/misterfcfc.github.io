@@ -1,3 +1,4 @@
+import { RedCardDetails } from './RedCards'
 // «Resultados de la jornada»: el resto de partidos de la competición del usuario tras su partido, con la clasificación
 import { useMemo, useState } from 'react'
 import { useGame } from '../store'
@@ -15,6 +16,7 @@ export function ResultRow({ f, onOpen }) {
   return (
     <button type="button" onClick={() => f.r && onOpen?.(f)} className={cx('w-full px-4 py-2.5 text-left', user && 'bg-accent/[0.07]', f.r ? 'hover:bg-surface-700/40' : 'cursor-default')}>
       <ResultScore f={f} size="sm" />
+      <RedCardDetails f={f} players={state.players} />
       {f.r && f.r.g?.length > 0 && (
         <div className="grid grid-cols-[1fr_auto_1fr] gap-2 mt-0.5 text-[10px] text-text-muted">
           <div className="text-right leading-snug break-words">{scorers(0)}</div>

@@ -1,3 +1,4 @@
+import { RedCards, expulsions } from '../components/RedCards'
 import { useEffect, useMemo } from 'react'
 import { useGame } from '../store'
 import { Modal, ModalHeader, Button, Crest, RatingBadge, PosBadge, Flag, FormChips, StarIcon, Chip, cx, AbsenceNote, KitShirt } from '../components/ui'
@@ -151,9 +152,9 @@ function NationModal({ id, onClose }) {
             <ul className="space-y-1">
               {played.map((f) => (
                 <li key={f.id}><button type="button" onClick={() => setModal({ type: 'report', fixtureId: f.id })} className="w-full grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-sm hover:bg-surface-700/40 rounded-lg px-2 py-1">
-                  <span className="flex items-center justify-end gap-1.5 min-w-0"><span className="truncate text-text-body">{state.clubs[f.h]?.name}</span><Crest id={f.h} className="w-5 h-5" /></span>
+                  <span className="flex items-center justify-end gap-1.5 min-w-0"><span className="truncate text-text-body">{state.clubs[f.h]?.name}</span><RedCards cards={expulsions(f, 0)} players={state.players} team={state.clubs[f.h]?.name} /><Crest id={f.h} className="w-5 h-5" /></span>
                   <span className="font-heading font-bold tabular-nums text-text-primary">{f.r.hs}-{f.r.as}{f.r.pens ? '*' : ''}</span>
-                  <span className="flex items-center gap-1.5 min-w-0"><Crest id={f.a} className="w-5 h-5" /><span className="truncate text-text-body">{state.clubs[f.a]?.name}</span></span>
+                  <span className="flex items-center gap-1.5 min-w-0"><Crest id={f.a} className="w-5 h-5" /><RedCards cards={expulsions(f, 1)} players={state.players} team={state.clubs[f.a]?.name} /><span className="truncate text-text-body">{state.clubs[f.a]?.name}</span></span>
                 </button></li>
               ))}
             </ul>

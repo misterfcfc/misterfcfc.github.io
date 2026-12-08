@@ -1,3 +1,4 @@
+import { RedCards, expulsions } from '../components/RedCards'
 import { useGame } from '../store'
 import { PageTitle, Crest, cx, Chip } from '../components/ui'
 import { clubFixtures, compName, roundLabel } from '../game/career'
@@ -56,7 +57,7 @@ export default function Calendar() {
                       <div className="font-heading text-xl font-bold text-text-primary leading-none">{d.getUTCDate()}</div>
                     </div>
                     <span className={cx('w-6 h-6 rounded text-[10px] font-bold flex items-center justify-center shrink-0', f.neutral ? 'bg-surface-600 text-text-secondary' : home ? 'bg-accent/15 text-accent' : 'bg-surface-600 text-text-secondary')} title={f.neutral ? 'Campo neutral' : home ? 'Local' : 'Visitante'}>{f.neutral ? 'N' : home ? 'L' : 'V'}</span>
-                    <Crest id={opp} className="w-8 h-8 shrink-0" />
+                    <Crest id={opp} className="w-8 h-8 shrink-0" /><RedCards cards={expulsions(f, home ? 1 : 0)} players={state.players} team={state.clubs[opp]?.name} />
                     {/* nombre completo del rival y la competición (bajan de línea si no caben; antes se cortaban con «…») */}
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-medium leading-tight text-text-primary">{state.clubs[opp].name}</div>
@@ -65,6 +66,7 @@ export default function Calendar() {
                         <span className="min-w-0">{compName(state, f.comp, true)} · {roundLabel(state, f)}{scoreNote(f) ? ` · ${scoreNote(f)}` : ''}</span>
                       </div>
                     </div>
+                    <RedCards cards={expulsions(f, home ? 0 : 1)} players={state.players} team={state.clubs[state.clubId]?.name} />
                     {f.r ? (
                       <span title={res === 'V' ? 'Victoria' : res === 'E' ? 'Empate' : 'Derrota'} className={cx('shrink-0 min-w-[48px] h-8 px-2 rounded-lg inline-flex items-center justify-center font-heading text-base font-bold tabular-nums', res === 'V' ? 'bg-accent-green text-[#04230f]' : res === 'E' ? 'bg-surface-600 text-text-body' : 'bg-accent-red text-white')}>{f.r.hs}-{f.r.as}</span>
                     ) : isNext ? <Chip color="blue">Próximo</Chip> : <span className="text-xs text-text-faint shrink-0">—</span>}

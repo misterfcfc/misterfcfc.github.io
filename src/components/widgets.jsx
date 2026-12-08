@@ -1,3 +1,4 @@
+import { RedCards, expulsions } from './RedCards'
 import { useGame } from '../store'
 import { canPromote, upperLeague } from '../game/world/season'
 import { Crest, FormChips, cx, Chip, Flag, PosBadge, RatingBadge, AbsenceNote } from './ui'
@@ -148,7 +149,8 @@ export function FixtureLine({ f, perspective, onClick }) {
     <button type="button" onClick={onClick} className="w-full flex items-center gap-3 px-4 py-2.5 hover:bg-surface-700/40 text-left" title={`${compName(state, f.comp)} · ${roundLabel(state, f)}`}>
       <span className={cx('w-10 text-[10px] font-heading font-bold truncate', cont ? 'text-accent-sky' : 'text-text-muted')}>{fixtureTag(state, f)}</span>
       <span className={cx('w-6 h-5 rounded-full text-[10px] font-bold flex items-center justify-center shrink-0', f.neutral ? 'bg-surface-600 text-text-secondary' : home ? 'bg-accent/15 text-accent' : 'bg-surface-600 text-text-secondary')} title={f.neutral ? 'Campo neutral' : home ? 'Local' : 'Visitante'}>{f.neutral ? 'N' : home ? 'L' : 'V'}</span>
-      <Crest id={opp} className="w-6 h-6" />
+      <Crest id={opp} className="w-6 h-6" /><RedCards cards={expulsions(f, home ? 1 : 0)} players={state.players} team={state.clubs[opp]?.name} />
+      <RedCards cards={expulsions(f, home ? 0 : 1)} players={state.players} team={state.clubs[perspective]?.name} />
       <span className="text-sm text-text-body truncate flex-1">{state.clubs[opp]?.name}</span>
       {f.r ? (
         <span className="inline-flex items-center gap-1.5 text-xs font-heading font-bold tabular-nums">
@@ -171,14 +173,14 @@ export function ResultScore({ f, size = 'md' }) {
     <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
       <span className={cx('flex items-center justify-end gap-2 min-w-0', s)}>
         <span className="truncate text-text-body">{state.clubs[f.h]?.name}</span>
-        <Crest id={f.h} className="w-5 h-5" />
+        <RedCards cards={expulsions(f, 0)} players={state.players} team={state.clubs[f.h]?.name} /><Crest id={f.h} className="w-5 h-5" />
       </span>
       <span className="flex flex-col items-center">
         <span className="px-2.5 py-0.5 rounded-full bg-surface-700 font-heading font-bold text-text-primary tabular-nums text-sm min-w-14 text-center">{f.r ? `${f.r.hs} - ${f.r.as}` : fmtDateShort(f.date)}</span>
         {note && <span className="text-[10px] text-text-muted mt-0.5">{note}</span>}
       </span>
       <span className={cx('flex items-center gap-2 min-w-0', s)}>
-        <Crest id={f.a} className="w-5 h-5" />
+        <Crest id={f.a} className="w-5 h-5" /><RedCards cards={expulsions(f, 1)} players={state.players} team={state.clubs[f.a]?.name} />
         <span className="truncate text-text-body">{state.clubs[f.a]?.name}</span>
       </span>
     </div>
