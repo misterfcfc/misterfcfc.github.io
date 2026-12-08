@@ -1774,6 +1774,13 @@ for c, lg in list(_geo_clubs()):
 print("coordenadas:", " ".join(f"{k}:{v}/{sum(1 for c in clubs.values() if c.get('league') == k)}" for k, v in sorted(_geo_n.items())),
       "· aproximadas por grupo:", _approx)
 
+# Equipaciones corregidas con fuentes del club y prensa: prevalecen sobre colores genéricos del proveedor.
+_KIT_FIX_PATH = os.path.join(os.path.dirname(HERE), "src", "data", "world", "kit_fixes.json")
+if os.path.exists(_KIT_FIX_PATH):
+    for cid, kit in json.load(open(_KIT_FIX_PATH)).items():
+        if int(cid) in clubs:
+            clubs[int(cid)]["kit"] = kit.copy()
+
 # nombres de jugadores sin restos de las fuentes: icono de capitán del wikitexto («15px|Capitán»), notas entre paréntesis
 # («(captain)», «(footballer, born 1996)», «(on loan from …»), entidades HTML, «=GK», ordinales sueltos y espacios dobles
 import html as _html

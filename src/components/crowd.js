@@ -347,12 +347,12 @@ export const crowd = {
   },
   goal(home) {
     log(home ? 'goal' : 'hush', home)
-    if (home) { play(pick('goal1', 'goal2'), 1.15, 0.12); dip(AMB_DUCK, 7.5, 2.5) } else { stopCur(0.35); dip(AMB_HUSH, 3.5, 8) }
+    if (home) { play(pick('goal1', 'goal2'), 1.65, 0.12); dip(AMB_DUCK, 7.5, 2.5) } else { stopCur(0.35); dip(AMB_HUSH, 3.5, 8) }
   },
   // la ocasión se va fuera, al palo o la para el portero
   miss(home) {
     log(home ? 'ooh' : 'calm', home)
-    if (home) play(pick('ooh1', 'ooh2', 'ooh3'), 1.1, 0.12)
+    if (home) { play(pick('ooh1', 'ooh2', 'ooh3'), 1.65, 0.12); dip(0.42, 3.5, 2) }
     else stopCur(0.9)
   },
   // el VAR anula un gol: pitada si era del local, celebración si era del visitante

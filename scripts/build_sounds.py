@@ -4,6 +4,7 @@
 Grabaciones reales con licencia CC0 (dominio público) de freesound.org:
   · «Sound Of Sankt Pauli» (Philipp Feit, itmightgetloud), estadio Millerntor del FC St. Pauli:
       829454 General Ambience (ambiente), 829455 Goal (gol), 829452 Chance Missed («¡uyyy!»), 829453 Excited (tensión)
+  · «applause.wav» (cognito perceptu), aplausos de estadio, Freesound 57587 (CC0)
   · GSC24 (Shane Vincent, ShangusBurger): 763915 Crowd Whistling (silbidos), 763807 Booing, Angry (abucheo)
 
 Cada grabación es una recopilación de tomas separadas por silencio; aquí se cortan los trozos (tiempos medidos con la
@@ -26,6 +27,7 @@ SRC = {
     "missed": "https://cdn.freesound.org/previews/829/829452_3625328-hq.mp3",
     "excited": "https://cdn.freesound.org/previews/829/829453_3625328-hq.mp3",
     "whistling": "https://cdn.freesound.org/previews/763/763915_11744683-hq.mp3",
+    "applause": "https://cdn.freesound.org/previews/57/57587_57789-hq.mp3",
     "booing": "https://cdn.freesound.org/previews/763/763807_11744683-hq.mp3",
 }
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"
@@ -127,9 +129,21 @@ def main():
 
     miss, sr = load("missed")
     # «¡uyyy!»: tres reacciones distintas (tomas 4, 5 y 1)
-    write("ooh1", norm_peak(fade(cut(miss, sr, 37.5, 43.0), sr, 0.03, 1.6), -2.0), sr, meta)
-    write("ooh2", norm_peak(fade(cut(miss, sr, 45.0, 49.5), sr, 0.03, 1.2), -2.0), sr, meta)
-    write("ooh3", norm_peak(fade(cut(miss, sr, 0.0, 6.5), sr, 0.03, 1.8), -2.0), sr, meta)
+    applause, apsr = load("applause")
+    if apsr != sr:
+        from scipy.signal import resample_poly
+        from math import gcd
+        d = gcd(sr, apsr)
+        applause = resample_poly(applause, sr // d, apsr // d, axis=0)
+    applause = norm_rms(fade(cut(applause, sr, 0.0, 5.5), sr, 0.25, 1.1), -16.0, -2.0)
+    # El murmullo de decepción se transforma en aplauso, sin temporizadores que sobrevivan a la pausa.
+    for name, t0, t1, offset in [("ooh1", 37.5, 43.0, 3.4), ("ooh2", 45.0, 49.5, 2.55), ("ooh3", 0.0, 6.5, 2.7)]:
+        reaction = norm_peak(fade(cut(miss, sr, t0, t1), sr, 0.03, 1.4), -2.0)
+        start = int(offset * sr)
+        mixed = np.zeros((max(len(reaction), start + len(applause)), 2), dtype=np.float32)
+        mixed[:len(reaction)] += reaction
+        mixed[start:start + len(applause)] += applause
+        write(name, norm_peak(mixed, -1.0), sr, meta)
 
     exc, sr = load("excited")
     # tensión: la grada que se va levantando mientras llega la jugada (subida de −37 a −17 dB en 4 s, toma 6)

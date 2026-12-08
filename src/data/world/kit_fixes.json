@@ -1,0 +1,110 @@
+{
+  "106832": {
+    "pattern": "stripes",
+    "primary": "#ffffff",
+    "secondary": "#d4162b",
+    "number": "#c8142f"
+  },
+  "12000258": {
+    "pattern": "stripes",
+    "primary": "#ffffff",
+    "secondary": "#d4162b",
+    "number": "#c8142f"
+  },
+  "103752": {
+    "pattern": "stripes",
+    "primary": "#122c59",
+    "secondary": "#b51f3c",
+    "number": "#ffffff"
+  },
+  "3189634": {
+    "pattern": "stripes",
+    "primary": "#122c59",
+    "secondary": "#b51f3c",
+    "number": "#ffffff"
+  },
+  "103747": {
+    "pattern": "hoops",
+    "primary": "#ffffff",
+    "secondary": "#cf142b",
+    "number": "#1d315f"
+  },
+  "12003950": {
+    "pattern": "hoops",
+    "primary": "#ffffff",
+    "secondary": "#cf142b",
+    "number": "#1d315f"
+  },
+  "103788": {
+    "pattern": "stripes",
+    "primary": "#ffffff",
+    "secondary": "#d4162b",
+    "number": "#cf142b"
+  },
+  "12000395": {
+    "pattern": "stripes",
+    "primary": "#ffffff",
+    "secondary": "#d4162b",
+    "number": "#cf142b"
+  },
+  "104438": {
+    "pattern": "stripes",
+    "primary": "#ffffff",
+    "secondary": "#161616",
+    "number": "#111111"
+  },
+  "4784556": {
+    "pattern": "stripes",
+    "primary": "#ffffff",
+    "secondary": "#161616",
+    "number": "#111111"
+  },
+  "100095": {
+    "pattern": "stripes",
+    "primary": "#ffffff",
+    "secondary": "#702a99",
+    "number": "#ffffff"
+  },
+  "3161748": {
+    "pattern": "stripes",
+    "primary": "#ffffff",
+    "secondary": "#702a99",
+    "number": "#ffffff"
+  },
+  "100092": {
+    "pattern": "solid",
+    "primary": "#174caa",
+    "secondary": "#ffffff",
+    "number": "#ffffff"
+  },
+  "3209008": {
+    "pattern": "solid",
+    "primary": "#174caa",
+    "secondary": "#ffffff",
+    "number": "#ffffff"
+  },
+  "117534": {
+    "pattern": "stripes",
+    "primary": "#ffffff",
+    "secondary": "#1452ac",
+    "number": "#111111"
+  },
+  "12001245": {
+    "pattern": "stripes",
+    "primary": "#ffffff",
+    "secondary": "#1452ac",
+    "number": "#111111"
+  },
+  "100084": {
+    "pattern": "halves",
+    "primary": "#c8102e",
+    "secondary": "#111111",
+    "number": "#ffffff"
+  },
+  "3177225": {
+    "pattern": "halves",
+    "primary": "#c8102e",
+    "secondary": "#111111",
+    "number": "#ffffff"
+  }
+}
