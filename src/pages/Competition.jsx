@@ -1,3 +1,4 @@
+import { countryOrder } from '../game/world/leagueOrder'
 import { RedCardDetails } from '../components/RedCards'
 import { useMemo, useState } from 'react'
 import { useGradual } from '../lib/gradual'
@@ -6,7 +7,7 @@ import { CompLogo } from '../components/CompLogo'
 import { PageTitle, Tabs, Crest, FormChips, cx, Card, ChevronLeft, ChevronRight, Flag, Empty, TrophyIcon, Picker } from '../components/ui'
 import { ZoneLegend, ResultScore, zoneForRow, ZONE_STYLE } from '../components/widgets'
 import { leaders, avgRating, compLeaders, compName, roundLabel, userLeague, COUNTRIES, LEAGUES, LEAGUE_BY_ID, LEAGUES_BY_COUNTRY, CONT, seasonLabel } from '../game/career'
-import { finalTable, leagueZones, coefRanking, europeanPerformanceSpots, groupRanked, poLosers } from '../game/world/season'
+import { finalTable, leagueZones, coefRanking, groupRanked, poLosers } from '../game/world/season'
 import { groupTable, combinedTable, fixturesOfComp } from '../game/world/comps'
 import { fmtDateWeek, fmtDateShort, goalMinute } from '../game/utils'
 import { CONFEDERATIONS } from '../game/world/data'
@@ -29,6 +30,7 @@ function CompPicker({ value, onChange }) {
   const { state } = useGame()
   const options = useMemo(() => {
     const me = state.clubs[state.clubId]
+    const ranking = coefRanking(state)
     const cupsOf = (code) => cupIdsOf(code).filter((id) => state.comps[id])
     const intl = INTL_ORDER.filter((id) => state.comps[id])
     const mine = [userLeague(state), ...[...CONT_ORDER, ...cupsOf(me.country), ...intl].filter((id) => state.comps[id] && compHasUser(state, id))]
@@ -43,8 +45,10 @@ function CompPicker({ value, onChange }) {
     for (const id of intl.filter((id) => !mine.includes(id))) out.push({ value: id, label: state.comps[id].name, group: 'Mundial de Clubes y supercopas', icon: logo(id) })
     for (const id of ntComps(state)) out.push({ value: id, label: state.comps[id].name, group: 'Selecciones', icon: logo(id) })
     for (const cf of CONF_ORDER) {
-      const cs = Object.entries(COUNTRIES).filter(([code, c]) => code !== me.country && c.conf === cf && LEAGUES_BY_COUNTRY[code]?.some((L) => state.comps[L.id])).sort((a, b) => a[1].name.localeCompare(b[1].name, 'es'))
-      for (const [code, c] of cs) {
+      const codes = Object.entries(COUNTRIES).filter(([code, c]) => code !== me.country && c.conf === cf && LEAGUES_BY_COUNTRY[code]?.some((L) => state.comps[L.id])).map(([code]) => code)
+      const cs = countryOrder(codes, me.country, cf === 'UEFA' ? ranking : [], COUNTRIES)
+      for (const code of cs) {
+        const c = COUNTRIES[code]
         for (const L of LEAGUES_BY_COUNTRY[code].filter((L) => state.comps[L.id] && !mine.includes(L.id))) out.push({ value: L.id, label: L.name, sub: CONFEDERATIONS[cf], group: c.name, groupIcon: flagOf(code), icon: logo(L.id) })
         for (const id of cupsOf(code).filter((id) => !mine.includes(id))) out.push({ value: id, label: state.comps[id].name, sub: CONFEDERATIONS[cf], group: c.name, groupIcon: flagOf(code), icon: logo(id) })
       }
@@ -632,6 +636,15 @@ function World({ open }) {
   }
   const nts = ntComps(state)
   const intl = INTL_ORDER.filter((id) => state.comps[id])
+  const myCountry = state.clubs[state.clubId].country
+  const myConf = COUNTRIES[myCountry]?.conf
+  const ranks = coefRanking(state)
+  const confOrder = [myConf, ...CONF_ORDER.filter((cf) => cf !== myConf)].filter((cf) => CONF_ORDER.includes(cf))
+  const leaguesOf = (cf) => {
+    const leagues = LEAGUES.filter((L) => COUNTRIES[L.country].conf === cf && state.comps[L.id])
+    const codes = countryOrder([...new Set(leagues.map((L) => L.country))], myCountry, cf === 'UEFA' ? ranks : [], COUNTRIES)
+    return codes.flatMap((code) => leagues.filter((L) => L.country === code).sort((a, b) => a.tier - b.tier))
+  }
   return (
     <div className="space-y-6">
       {nts.length > 0 && (
@@ -661,11 +674,11 @@ function World({ open }) {
           })}
         </div>
       </section>
-      {CONF_ORDER.map((cf) => (
+      {confOrder.map((cf) => (
         <section key={cf}>
           <h3 className="font-heading text-lg font-bold text-text-primary mb-3">{CONFEDERATIONS[cf]}</h3>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-            {LEAGUES.filter((L) => COUNTRIES[L.country].conf === cf && state.comps[L.id]).map((L) => {
+            {leaguesOf(cf).map((L) => {
               const ld = leaderOf(L.id)
               return (
                 <button key={L.id} type="button" onClick={() => open(L.id)} className={cx('rounded-2xl border bg-surface-800 p-3.5 text-left hover:border-border-strong', L.id === userLeague(state) ? 'border-accent/60' : 'border-border-default')}>
@@ -708,18 +721,16 @@ function World({ open }) {
 function Coefficients() {
   const { state } = useGame()
   const rows = coefRanking(state)
-  const performanceSpots = europeanPerformanceSpots(state)
   const my = state.clubs[state.clubId].country
   return (
     <div className="space-y-3">
-      <p className="px-1 text-[12px] text-text-muted leading-relaxed">El total suma cinco temporadas. Las dos plazas extra de Champions corresponden a los dos países con mejor coeficiente de esta temporada, no a los dos primeros del total. Son provisionales hasta que termine la temporada y se usan para la siguiente Champions.</p>
+      <p className="px-1 text-[12px] text-text-muted leading-relaxed">Puntos de las cinco últimas temporadas. Al lado, los puestos que ha subido (+1, +2…) o bajado (-1, -2…) desde que empezó la temporada.</p>
       <div className="rounded-3xl border border-border-default bg-surface-800 overflow-hidden">
         <table className="w-full" data-testid="coeficientes">
           <thead className="border-b border-border-default">
             <tr className="text-[11px] font-semibold text-text-muted">
               <th className="pl-4 pr-2 py-2.5 text-left w-10">#</th>
               <th className="px-2 py-2.5 text-left">País</th>
-              <th className="px-2 py-2.5 text-right" title="Coeficiente de esta temporada">Año</th>
               <th className="px-2 py-2.5 text-right">Total</th>
               <th className="pl-1 pr-4 py-2.5 w-12"><span className="sr-only">Puestos</span></th>
             </tr>
@@ -732,7 +743,6 @@ function Coefficients() {
                 <tr key={r.code} className={cx('border-t border-border-default', r.code === my && 'bg-accent/[0.07]')} data-testid="coef-fila">
                   <td className="pl-4 pr-2 py-2 text-sm font-heading font-bold text-text-muted tabular-nums">{r.rank}</td>
                   <td className="px-2 py-2"><span className="flex items-center gap-2 min-w-0 text-sm text-text-primary"><Flag code={c?.flag} className="w-5 h-3.5 shrink-0" /><span className="truncate">{c?.name || r.code}</span></span></td>
-                  <td className="px-2 py-2 text-right text-xs tabular-nums text-text-secondary" title={performanceSpots.has(r.code) ? 'Plaza extra de Champions provisional' : 'Coeficiente de esta temporada'}>{r.cur.toFixed(3).replace('.', ',')}{performanceSpots.has(r.code) && <span className="ml-1 text-accent font-bold" aria-label="Plaza extra provisional">★</span>}</td>
                   <td className="px-2 py-2 text-right text-sm tabular-nums font-heading font-bold text-text-primary">{r.total.toFixed(3).replace('.', ',')}</td>
                   <td className="pl-1 pr-4 py-2 text-right text-xs font-bold tabular-nums" data-testid="coef-cambio">
                     {r.move > 0 ? <span className="text-accent-green">+{r.move}</span> : r.move < 0 ? <span className="text-accent-red">-{-r.move}</span> : null}
