@@ -28,3 +28,41 @@ Revisión visual de imágenes esquemáticas de la Wikipedia inglesa, identificad
 - Inter U23: https://en.wikipedia.org/wiki/Inter_Milan_Under-23 — `_intermilan2627h`
 
 Cobertura parcial: esto no verifica al resto de los más de 4.000 clubes. Los datos sin fuente pueden seguir siendo aproximados.
+
+## Segunda tanda
+
+- Everton: https://en.wikipedia.org/wiki/Everton_F.C. — `_everton2627h`
+- Leeds United: https://en.wikipedia.org/wiki/Leeds_United_F.C. — `_leeds2627h`
+- Sunderland: https://en.wikipedia.org/wiki/Sunderland_A.F.C. — `_sunderland2627h`
+- Bolton Wanderers: https://en.wikipedia.org/wiki/Bolton_Wanderers_F.C. — `_bolton2627h`
+- Derby County: https://en.wikipedia.org/wiki/Derby_County_F.C. — `_derby2627h`
+- Millwall: https://en.wikipedia.org/wiki/Millwall_F.C. — `_millwall2627h`
+- Sheffield United: https://en.wikipedia.org/wiki/Sheffield_United_F.C. — `_sufc2627h`
+- Huddersfield Town: https://en.wikipedia.org/wiki/Huddersfield_Town_A.F.C. — `_huddersfield2627h`
+- Crewe Alexandra: https://en.wikipedia.org/wiki/Crewe_Alexandra_F.C. — `_crewe2627h`
+- Alverca: https://en.wikipedia.org/wiki/F.C._Alverca — `_alverca2627h`
+- Benfica: https://en.wikipedia.org/wiki/S.L._Benfica — `_benfica2627H`
+- FC Utrecht: https://en.wikipedia.org/wiki/FC_Utrecht — `_utrecht2627h`
+- Sturm Graz II: https://en.wikipedia.org/wiki/SK_Sturm_Graz — `_sturm2627h`
+- Port Vale: https://en.wikipedia.org/wiki/Port_Vale_F.C. — `_portvale2627h`
+- York City: https://en.wikipedia.org/wiki/York_City_F.C. — `_york2627h`
+- Celtic: https://en.wikipedia.org/wiki/Celtic_F.C. — `_celtic2627h`
+- Heart of Midlothian: https://en.wikipedia.org/wiki/Heart_of_Midlothian_F.C. — `_hearts2627h`
+- St Mirren: https://en.wikipedia.org/wiki/St_Mirren_F.C. — `_stmirren2627h`
+- Real Madrid: https://en.wikipedia.org/wiki/Real_Madrid_CF — `_realmadrid2627h`
+- Real Sociedad: https://en.wikipedia.org/wiki/Real_Sociedad — `_realsociedad2627h`
+- Valencia CF: https://en.wikipedia.org/wiki/Valencia_CF — `_valencia2627h`
+- Rayo Vallecano: https://en.wikipedia.org/wiki/Rayo_Vallecano — `_rayo2627h`
+- Brighton & Hove Albion: https://en.wikipedia.org/wiki/Brighton_&_Hove_Albion_F.C. — `_brighton2627h`
+- Chelsea: https://en.wikipedia.org/wiki/Chelsea_F.C. — `_chelsea2627h`
+- Coventry City: https://en.wikipedia.org/wiki/Coventry_City_F.C. — `_coventry2627h`
+- Manchester United: https://en.wikipedia.org/wiki/Manchester_United_F.C. — `_manutd2627h`
+- Blackburn Rovers: https://en.wikipedia.org/wiki/Blackburn_Rovers_F.C. — `_blackburn2627h`
+- Queens Park Rangers: https://en.wikipedia.org/wiki/Queens_Park_Rangers_F.C. — `_qpr2627h`
+- Cheltenham Town: https://en.wikipedia.org/wiki/Cheltenham_Town_F.C. — `_cheltenham2627h`
+- Ajax Amsterdam: https://en.wikipedia.org/wiki/AFC_Ajax — `_ajax2627h`
+- Exeter City: https://en.wikipedia.org/wiki/Exeter_City_F.C. — `_exeter2627h`
+- Yeovil Town: https://en.wikipedia.org/wiki/Yeovil_Town_F.C. — `_yeo2627H`
+- Kilmarnock: https://en.wikipedia.org/wiki/Kilmarnock_F.C. — `_kilmarnock2627h`
+- Villarreal CF: https://en.wikipedia.org/wiki/Villarreal_CF — `_villarreal2627h`
+- RC Deportivo: https://en.wikipedia.org/wiki/Deportivo_de_A_Coruña — `_depor2627h`
