@@ -44,12 +44,14 @@ export function leagueScale(lid) {
 // Nivel de la primera categoría de un país (para la copa y la supercopa, que pagan igual a todos sus clubes)
 export const countryScale = (code) => leagueScale((LEAGUES_BY_COUNTRY[code] || [])[0]?.id)
 
-// Liga: el campeón cobra 1,5 veces el nivel de la categoría; el último, una quinta parte (y en medio, en curva)
+// Liga: premio mayor para todos; campeón ≈3 veces el nivel de la categoría y último 0,65 (en curva).
 export function leagueShare(pos, n, champ = pos === 1) {
   const x = n > 1 ? Math.max(0, (n - pos) / (n - 1)) : 1
-  return 0.2 + 1.05 * Math.pow(x, 1.6) + (champ ? 0.25 : 0)
+  return 0.65 + 1.85 * Math.pow(x, 1.45) + (champ ? 0.5 : 0)
 }
 export const leagueAmount = (lid, pos, n, champ) => prizeRound(leagueScale(lid) * leagueShare(pos, n, champ))
+// Una prima sustancial y común para todos los clubes de la misma categoría.
+export const objectiveBonus = (lid) => prizeRound(leagueScale(lid) * 1.2)
 
 // Copa del país (parte del nivel de su primera categoría): campeón, finalista, semifinales, cuartos, octavos,
 // dieciseisavos… y cada ronda anterior, la mitad
@@ -152,7 +154,7 @@ function leagueRanks(st, comp) {
 }
 
 // Premios de toda la temporada: total por club y, para un club (el del usuario), el detalle línea a línea
-export function seasonPrizes(st, detailFor = null) {
+export function seasonPrizes(st, detailFor = null, objectiveCheck = null) {
   const totals = new Map()
   const lines = []
   const add = (id, amount, comp, text) => {
@@ -171,6 +173,7 @@ export function seasonPrizes(st, detailFor = null) {
         for (const [id, r] of leagueRanks(st, comp)) {
           const text = `${r.champ ? 'campeón' : `${r.pos}.º de ${r.n}`}${r.group ? ` · ${r.group}` : ''}`
           add(id, leagueScale(L.id) * leagueShare(r.pos, r.n, !!r.champ), comp, text)
+          if (objectiveCheck?.(id, r)) add(id, objectiveBonus(L.id), comp, 'Bonus por objetivo cumplido')
         }
       } else if (comp.kind === 'cup' || comp.kind === 'super') {
         const S = countryScale(comp.country)

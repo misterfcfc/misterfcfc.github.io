@@ -210,11 +210,12 @@ HOOKS.compDone = (st, comp) => {
 }
 
 // ───────────────────────── Objetivos ─────────────────────────
-export function objectiveInfo(st, clubId) {
+export function objectiveInfo(st, clubId, fresh = false) {
   const c = st.clubs[clubId]
   const lid = c?.league
   const L = LEAGUE_BY_ID[lid]
   const key = c?.objective || 'top_half'
+  if (!fresh && c?.objectiveSnapshot?.year === st.seasonYear && c.objectiveSnapshot.league === lid && c.objectiveSnapshot.info?.key === key) return c.objectiveSnapshot.info
   if (!L) return { key, label: 'Competir con dignidad', short: '—', target: 99 }
   const comp = st.comps[lid]
   const grp = comp && isGroupLeague(st, lid) ? groupIndexOf(st, comp, clubId) : -1
@@ -236,25 +237,59 @@ export function objectiveInfo(st, clubId) {
   }
 }
 
-function assignObjectives(st) {
-  for (const L of LEAGUES) {
-    const ids = Object.values(st.clubs).filter((c) => c.league === L.id).map((c) => c.id)
-    if (!ids.length) continue
-    const ranked = ids.sort((a, b) => ratingValue(st, b) - ratingValue(st, a))
-    const n = ranked.length
-    const zones = leagueZones(st, L.id)
-    const lastOf = (kinds) => Math.max(0, ...zones.filter((z) => kinds.includes(z.kind)).map((z) => z.to))
-    const champ = lastOf(['ucl', 'uclq']), euro = lastOf(['ucl', 'uclq', 'uel', 'uecl'])
-    const up = L.up?.direct || 0
-    const po = Math.max(0, ...(L.up?.playoff?.entrants || []).filter((e) => e.league === L.id).map((e) => e.pos))
-    ranked.forEach((id, i) => {
-      const r = i + 1
-      let o
-      if (L.tier === 1) o = r <= Math.max(1, Math.round(n / 10)) ? 'title' : r <= champ ? 'champions' : r <= euro ? 'europa' : r <= n / 2 ? 'top_half' : 'survival'
-      else o = r <= up ? 'promotion' : r <= Math.max(po, up + 2) ? 'playoff' : r <= n / 2 ? 'top_half' : 'survival'
-      st.clubs[id].objective = o
-    })
+// Cada grupo se compara consigo mismo: no se mide al campeón potencial de un grupo contra 300 clubes de la misma categoría.
+export function assignObjectives(st) {
+  const clubsByLeague = new Map()
+  for (const c of Object.values(st.clubs)) if (c.league) {
+    if (!clubsByLeague.has(c.league)) clubsByLeague.set(c.league, [])
+    clubsByLeague.get(c.league).push(c.id)
   }
+  for (const L of LEAGUES) {
+    const ids = clubsByLeague.get(L.id) || []
+    if (!ids.length || !st.comps[L.id]) continue
+    const comp = st.comps[L.id]
+    const rr = comp.stages?.find((s) => s.type === 'rr')
+    const grouped = groupRanked(L) && (rr?.groups?.length || 0) > 1
+    const pools = grouped ? rr.groups.map((g, gi) => ({ ids: g.teams.filter((id) => st.clubs[id]?.league === L.id), gi })) : [{ ids, gi: null }]
+    for (const pool of pools) {
+      const ranked = pool.ids.slice().sort((a, b) => ratingValue(st, b) - ratingValue(st, a) || Number(a) - Number(b))
+      const n = ranked.length
+      if (!n) continue
+      const zones = leagueZones(st, L.id, pool.gi)
+      const lastOf = (kinds) => Math.max(0, ...zones.filter((z) => kinds.includes(z.kind)).map((z) => z.to))
+      const champ = lastOf(['ucl', 'uclq']), euro = lastOf(['ucl', 'uclq', 'uel', 'uecl'])
+      const up = lastOf(['up']) || (grouped ? 0 : L.up?.direct || 0)
+      const po = lastOf(['upq']) || Math.max(0, ...(L.up?.playoff?.entrants || []).filter((e) => e.league === L.id && (pool.gi == null || e.group == null || e.group === pool.gi)).map((e) => e.pos))
+      ranked.forEach((id, i) => {
+        const r = i + 1
+        const eligible = !upperLeague(L.id) || canPromote(st, id, upperLeague(L.id).tier)
+        let o
+        if (L.tier === 1) o = r <= Math.max(1, Math.round(n / 10)) ? 'title' : r <= champ ? 'champions' : r <= euro ? 'europa' : r <= n / 2 ? 'top_half' : 'survival'
+        else if (!eligible) o = r <= n / 2 ? 'top_half' : 'survival'
+        else o = up && r <= up ? 'promotion' : po && r <= po ? 'playoff' : r <= n / 2 ? 'top_half' : 'survival'
+        st.clubs[id].objective = o
+        delete st.clubs[id].objectiveSnapshot
+      })
+      for (const id of ranked) st.clubs[id].objectiveSnapshot = { year: st.seasonYear, league: L.id, info: objectiveInfo(st, id, true) }
+    }
+  }
+  st.objectivesV = 1
+}
+export function objectiveAchieved(st, clubId, moves, position = null) {
+  const c = st.clubs[clubId]
+  if (!c?.league) return false
+  const obj = objectiveInfo(st, clubId)
+  const pos = position ?? leagueRow(st, clubId)?.pos
+  if (pos == null) return false
+  const move = Array.isArray(moves) ? moves.find((m) => m.club === clubId) : null
+  if (obj.key === 'promotion') return !!move && move.kind === 'up'
+  if (obj.key === 'survival' && lowerLeague(c.league) && Array.isArray(moves)) return move?.kind !== 'down'
+  if (obj.key === 'title') {
+    const comp = st.comps[c.league]
+    if (comp?.champion != null) return comp.champion === clubId
+    if (comp?.groupChampions?.length) return comp.groupChampions.includes(clubId)
+  }
+  return objectivePos(st, clubId, pos, obj.key) <= obj.target
 }
 
 // ───────────────────────── Nueva partida ─────────────────────────
@@ -363,6 +398,7 @@ export function newCareer({ clubId, managerName }) {
   const club = st.clubs[clubId]
   club.ledger = []; club.balance = 0; club.fin = {}
   club.lineup = autoLineup(st, clubId, club.formation)
+  assignObjectives(st)
   ensureAcademy(st)
   preseasonMessage(st)
   welcomeMessages(st)
@@ -1964,9 +2000,10 @@ export function leaders(st, kind, n = 20, lid = userLeague(st)) {
 // Premios de la temporada (liga según el puesto y la categoría, copa y supercopa según la ronda, competiciones
 // continentales y mundiales): al usuario se le pagan ya, directos al presupuesto de fichajes; a los clubes de la CPU,
 // al empezar la temporada siguiente. Devuelve el detalle del usuario (para el resumen de la temporada).
-export function payPrizes(st) {
+export function payPrizes(st, moves = null) {
   const uc = userClub(st)
-  const { totals, lines } = seasonPrizes(st, uc?.id)
+  if (!Array.isArray(moves)) moves = safeStep('ascensos para objetivos', () => computeMoves(st), null)
+  const { totals, lines } = seasonPrizes(st, uc?.id, (id, row) => objectiveAchieved(st, id, moves, row.pos))
   for (const [id, v] of totals) if (id !== uc?.id) st.clubs[id].prize = v
   const total = totals.get(uc?.id) || 0
   if (!uc) return { total: 0, lines: [] }
@@ -2053,13 +2090,13 @@ function seasonSummary(st, label, { paid = false } = {}) {
   const table = safeStep('tabla final', () => clubTable(st, c.id), [])
   const row = table.find((r) => r.id === c.id) || { pos: table.length || 1, pts: 0 }
   const obj = safeStep('objetivo', () => objectiveInfo(st, c.id), () => ({ key: 'mid', target: 99, label: 'Temporada tranquila', short: 'Tranquila' }))
-  const prizes = paid ? { total: 0, lines: [] } : safeStep('premios en dinero', () => payPrizes(st), null)
   const moves = safeStep('ascensos y descensos', () => computeMoves(st), null)
+  const prizes = paid ? { total: 0, lines: [] } : safeStep('premios en dinero', () => payPrizes(st, moves), null)
   st.pendingMoves = moves // (si no se han podido calcular, se vuelve a intentar al empezar la temporada siguiente)
   st.pendingMovesVersion = 2 // los filiales se resuelven junto con los movimientos del primer equipo
   const myMove = (moves || []).find((m) => m.club === c.id)
   const effPos = safeStep('puesto del objetivo', () => objectivePos(st, c.id, row.pos, obj.key), row.pos)
-  const met = effPos <= obj.target || (obj.key === 'promotion' && myMove?.kind === 'up')
+  const met = objectiveAchieved(st, c.id, moves, row.pos)
   const top = safeStep('pichichi', () => compLeaders(st, c.league, 'goals', 1)[0], null)
   const zam = safeStep('zamora', () => leaders(st, 'zamora', 1)[0], null)
   const best = safeStep('mejor jugador', () => leaders(st, 'rating', 1)[0], null)
