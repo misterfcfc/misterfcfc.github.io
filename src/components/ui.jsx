@@ -337,6 +337,9 @@ export function kitBackground(kit) {
   if (pattern === 'hoops') return `repeating-linear-gradient(180deg, ${primary} 0 20%, ${secondary} 20% 36%)`
   if (pattern === 'sash') return `linear-gradient(135deg, ${primary} 0 38%, ${secondary} 38% 58%, ${primary} 58%)`
   if (pattern === 'halves') return `linear-gradient(90deg, ${primary} 0 50%, ${secondary} 50%)`
+  if (pattern === 'checks') return `conic-gradient(${primary} 0 25%, ${secondary} 0 50%, ${primary} 0 75%, ${secondary} 0)`
+  if (pattern === 'center') return `linear-gradient(90deg, ${primary} 0 40%, ${secondary} 40% 60%, ${primary} 60%)`
+  if (pattern === 'band') return `linear-gradient(180deg, ${primary} 0 40%, ${secondary} 40% 60%, ${primary} 60%)`
   if (primary !== secondary) return `linear-gradient(180deg, ${primary} 0 72%, ${secondary} 72%)`
   return primary
 }
@@ -358,6 +361,9 @@ export function KitShirt({ kit, number, size = 44, className, ring }) {
   else if (k.pattern === 'hoops') deco = [15, 25, 35].map((y) => <rect key={y} x="0" y={y} width="48" height="5" fill={sec} />)
   else if (k.pattern === 'sash') deco = <path d="M0 9 L9 3 L48 41 L48 48 L40 48 Z" fill={sec} />
   else if (k.pattern === 'halves') deco = <rect x="24" y="0" width="24" height="48" fill={sec} />
+  else if (k.pattern === 'checks') deco = <g fill={sec}><rect x="0" y="0" width="24" height="24"/><rect x="24" y="24" width="24" height="24"/></g>
+  else if (k.pattern === 'center') deco = <rect x="20" y="0" width="8" height="48" fill={sec} />
+  else if (k.pattern === 'band') deco = <rect x="0" y="20" width="48" height="8" fill={sec} />
   else if (prim !== sec) deco = <g fill={sec}><rect x="0" y="40.5" width="48" height="8" /><path d="M2.5 15.5 L7.6 21.6 L9.4 20.4 L4.4 13.4 Z" /><path d="M45.5 15.5 L40.4 21.6 L38.6 20.4 L43.6 13.4 Z" /></g>
   const numColor = k.number || '#ffffff'
   const lightNum = isLightColor(numColor)
