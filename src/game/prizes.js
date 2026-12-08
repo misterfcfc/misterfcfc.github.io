@@ -44,14 +44,14 @@ export function leagueScale(lid) {
 // Nivel de la primera categoría de un país (para la copa y la supercopa, que pagan igual a todos sus clubes)
 export const countryScale = (code) => leagueScale((LEAGUES_BY_COUNTRY[code] || [])[0]?.id)
 
-// Liga: premio mayor para todos; campeón ≈3 veces el nivel de la categoría y último 0,65 (en curva).
+// Liga: premio mayor para todos; campeón ≈6 veces el nivel de la categoría y último 1,3 (en curva).
 export function leagueShare(pos, n, champ = pos === 1) {
   const x = n > 1 ? Math.max(0, (n - pos) / (n - 1)) : 1
-  return 0.65 + 1.85 * Math.pow(x, 1.45) + (champ ? 0.5 : 0)
+  return 1.3 + 3.7 * Math.pow(x, 1.45) + (champ ? 1 : 0)
 }
 export const leagueAmount = (lid, pos, n, champ) => prizeRound(leagueScale(lid) * leagueShare(pos, n, champ))
 // Una prima sustancial y común para todos los clubes de la misma categoría.
-export const objectiveBonus = (lid) => prizeRound(leagueScale(lid) * 1.2)
+export const objectiveBonus = (lid) => prizeRound(leagueScale(lid) * 2.4)
 
 // Copa del país (parte del nivel de su primera categoría): campeón, finalista, semifinales, cuartos, octavos,
 // dieciseisavos… y cada ronda anterior, la mitad
