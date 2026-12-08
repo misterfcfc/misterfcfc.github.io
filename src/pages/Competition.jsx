@@ -6,7 +6,7 @@ import { CompLogo } from '../components/CompLogo'
 import { PageTitle, Tabs, Crest, FormChips, cx, Card, ChevronLeft, ChevronRight, Flag, Empty, TrophyIcon, Picker } from '../components/ui'
 import { ZoneLegend, ResultScore, zoneForRow, ZONE_STYLE } from '../components/widgets'
 import { leaders, avgRating, compLeaders, compName, roundLabel, userLeague, COUNTRIES, LEAGUES, LEAGUE_BY_ID, LEAGUES_BY_COUNTRY, CONT, seasonLabel } from '../game/career'
-import { finalTable, leagueZones, coefRanking, groupRanked, poLosers } from '../game/world/season'
+import { finalTable, leagueZones, coefRanking, europeanPerformanceSpots, groupRanked, poLosers } from '../game/world/season'
 import { groupTable, combinedTable, fixturesOfComp } from '../game/world/comps'
 import { fmtDateWeek, fmtDateShort, goalMinute } from '../game/utils'
 import { CONFEDERATIONS } from '../game/world/data'
@@ -708,16 +708,18 @@ function World({ open }) {
 function Coefficients() {
   const { state } = useGame()
   const rows = coefRanking(state)
+  const performanceSpots = europeanPerformanceSpots(state)
   const my = state.clubs[state.clubId].country
   return (
     <div className="space-y-3">
-      <p className="px-1 text-[12px] text-text-muted leading-relaxed">Puntos de las cinco últimas temporadas. Al lado, los puestos que ha subido (+1, +2…) o bajado (-1, -2…) desde que empezó la temporada.</p>
+      <p className="px-1 text-[12px] text-text-muted leading-relaxed">El total suma cinco temporadas. Las dos plazas extra de Champions corresponden a los dos países con mejor coeficiente de esta temporada, no a los dos primeros del total. Son provisionales hasta que termine la temporada y se usan para la siguiente Champions.</p>
       <div className="rounded-3xl border border-border-default bg-surface-800 overflow-hidden">
         <table className="w-full" data-testid="coeficientes">
           <thead className="border-b border-border-default">
             <tr className="text-[11px] font-semibold text-text-muted">
               <th className="pl-4 pr-2 py-2.5 text-left w-10">#</th>
               <th className="px-2 py-2.5 text-left">País</th>
+              <th className="px-2 py-2.5 text-right" title="Coeficiente de esta temporada">Año</th>
               <th className="px-2 py-2.5 text-right">Total</th>
               <th className="pl-1 pr-4 py-2.5 w-12"><span className="sr-only">Puestos</span></th>
             </tr>
@@ -730,6 +732,7 @@ function Coefficients() {
                 <tr key={r.code} className={cx('border-t border-border-default', r.code === my && 'bg-accent/[0.07]')} data-testid="coef-fila">
                   <td className="pl-4 pr-2 py-2 text-sm font-heading font-bold text-text-muted tabular-nums">{r.rank}</td>
                   <td className="px-2 py-2"><span className="flex items-center gap-2 min-w-0 text-sm text-text-primary"><Flag code={c?.flag} className="w-5 h-3.5 shrink-0" /><span className="truncate">{c?.name || r.code}</span></span></td>
+                  <td className="px-2 py-2 text-right text-xs tabular-nums text-text-secondary" title={performanceSpots.has(r.code) ? 'Plaza extra de Champions provisional' : 'Coeficiente de esta temporada'}>{r.cur.toFixed(3).replace('.', ',')}{performanceSpots.has(r.code) && <span className="ml-1 text-accent font-bold" aria-label="Plaza extra provisional">★</span>}</td>
                   <td className="px-2 py-2 text-right text-sm tabular-nums font-heading font-bold text-text-primary">{r.total.toFixed(3).replace('.', ',')}</td>
                   <td className="pl-1 pr-4 py-2 text-right text-xs font-bold tabular-nums" data-testid="coef-cambio">
                     {r.move > 0 ? <span className="text-accent-green">+{r.move}</span> : r.move < 0 ? <span className="text-accent-red">-{-r.move}</span> : null}

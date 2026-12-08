@@ -106,6 +106,16 @@ export function coefRanking(st) {
   }
   return rows.map((r, i) => ({ ...r, rank: i + 1, places: uefaPlaces(i + 1), move: (base[r.code] || i + 1) - (i + 1) }))
 }
+// Las dos plazas extra se deciden por el coeficiente de ESTA temporada, no por el total de cinco años.
+// Sin puntos aún no hay líderes: no adjudicar plazas por el orden arbitrario de los países empatados a cero.
+export function europeanPerformanceRanking(st) {
+  return Object.keys(st.coefHist || {}).map((code) => ({ code, value: coefCurrent(st, code) }))
+    .filter((r) => r.value > 0 && (st.coefSeason?.[r.code]?.n || 0) > 0)
+    .sort((a, b) => b.value - a.value || coefTotal(st, b.code) - coefTotal(st, a.code) || a.code.localeCompare(b.code))
+}
+export function europeanPerformanceSpots(st) {
+  return new Set(europeanPerformanceRanking(st).slice(0, 2).map((r) => r.code))
+}
 function snapshotCoefStart(st) {
   st.coefStart = { y: st.seasonYear, ranks: Object.fromEntries(coefRows(st).map((r, i) => [r.code, i + 1])) }
 }
@@ -1384,8 +1394,7 @@ function assocOrder(st, code) {
 
 export function computeEntrants(st) {
   const ranking = coefRanking(st)
-  const lastPts = Object.keys(st.coefHist).map((code) => ({ code, v: coefCurrent(st, code) })).sort((a, b) => b.v - a.v)
-  const eps = new Set(lastPts.slice(0, 2).map((x) => x.code))
+  const eps = europeanPerformanceSpots(st)
   const out = { UCL: { direct: [], qual: [] }, UEL: { direct: [], qual: [] }, UECL: { direct: [], qual: [] } }
   const taken = new Set()
   const holders = [st.comps.UCL?.champion, st.comps.UEL?.champion].filter((x) => x != null && st.clubs[x])
@@ -1743,7 +1752,7 @@ export function leagueZones(st, lid, gi = null) {
       const r = coefRanking(st).find((x) => x.code === L.country)
       if (r) {
         const [cl, el, ecl] = r.places
-        const eps = Object.keys(st.coefHist).map((code) => ({ code, v: coefCurrent(st, code) })).sort((a, b) => b.v - a.v).slice(0, 2).some((x) => x.code === L.country)
+        const eps = europeanPerformanceSpots(st).has(L.country)
         let p = 1
         const dcl = uclDirect(r.rank)
         if (dcl) { zones.push({ from: p, to: p + Math.min(dcl, cl) - 1, kind: 'ucl', label: 'Champions League' }); p += Math.min(dcl, cl) }
