@@ -22,6 +22,7 @@ import { ensureFacilities } from './game/facilities'
 import { ensureNations } from './game/world/nations'
 import { repairReserveLinks } from './game/world/reserveLinks'
 import { repairKits } from './game/world/kitFixes'
+import { repairPlayerNames } from './game/world/playerNameFixes'
 import { addMissingSeasonComps, upgradeSeasonCups } from './game/world/season'
 import { LEAGUES, CLUB_BASE, PLAYER_COUNT, releaseBasePlayers, basePlayersReleased } from './game/world/data'
 
@@ -40,6 +41,7 @@ function prepareSave(raw) {
   try { repairKits(s) } catch (e) { console.warn('Equipaciones', e) }
   try { repairReserveLinks(s) } catch (e) { console.warn('Filiales', e) }
   try { refreshBaseNames(s) } catch { /* si algo falla, la partida se carga igual con los nombres guardados */ }
+  try { repairPlayerNames(s) } catch (e) { console.warn('Nombres de jugadores', e) }
   try { fixPlayerBirths(s) } catch (e) { console.warn('Edades', e) }
   try { addFreeAgents(s) } catch { /* sin agentes libres nuevos: la partida se carga igual */ }
   try { ensureFacilities(s); ensureAcademy(s) } catch (e) { console.warn('Instalaciones', e) }

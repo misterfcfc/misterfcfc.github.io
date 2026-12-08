@@ -1837,6 +1837,15 @@ for code, (es, flag, conf, _en) in ASSOC.items():
     if has_league or has_guest:
         countries[code] = {"name": es, "flag": flag, "conf": conf, "playable": has_league}
 
+# Nombres contrastados por identificador: prevalecen sobre errores del proveedor.
+_PLAYER_NAMES = os.path.join(os.path.dirname(HERE), "src", "data", "world", "player_name_fixes.json")
+if os.path.exists(_PLAYER_NAMES):
+    _fixes = json.load(open(_PLAYER_NAMES))
+    for _row in players_out:
+        _fix = _fixes.get(str(_row[0]))
+        if _fix:
+            _row[1], _row[2] = _fix["name"], _fix["short"]
+
 # ───────────── Escritura ─────────────
 _corder = {}
 for _l in LEAGUES:
