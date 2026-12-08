@@ -22,9 +22,12 @@ import ooh2Url from '../assets/sound/ooh2.mp3'
 import ooh3Url from '../assets/sound/ooh3.mp3'
 import riseUrl from '../assets/sound/rise.mp3'
 import whistleUrl from '../assets/sound/whistle.mp3'
+import refhalfUrl from '../assets/sound/refhalf.mp3'
+import refendUrl from '../assets/sound/refend.mp3'
+import endwinUrl from '../assets/sound/endwin.mp3'
 import META from '../assets/sound/sounds.json'
 
-const URLS = { amb: ambUrl, goal1: goal1Url, goal2: goal2Url, ooh1: ooh1Url, ooh2: ooh2Url, ooh3: ooh3Url, rise: riseUrl, whistle: whistleUrl }
+const URLS = { amb: ambUrl, goal1: goal1Url, goal2: goal2Url, ooh1: ooh1Url, ooh2: ooh2Url, ooh3: ooh3Url, rise: riseUrl, whistle: whistleUrl, refhalf: refhalfUrl, refend: refendUrl, endwin: endwinUrl }
 const AMB = 0.8        // ambiente durante el juego
 const AMB_HALF = 0.3   // descanso: murmullo
 const AMB_DUCK = 0.3   // por debajo de la celebración de un gol
@@ -328,7 +331,7 @@ export const crowd = {
   hold(v) {
     held = v
     if (mode === 'element') {
-      if (v) { if (EL.amb) EL.amb.pause(); if (EL.cur) EL.cur.pause() } else if (EL.amb && live) EL.amb.play().catch(() => {})
+      if (v) { if (EL.amb) EL.amb.pause(); if (EL.cur) EL.cur.pause() } else if (live && enabled) { if (EL.amb) EL.amb.play().catch(() => {}); if (EL.cur) EL.cur.play().catch(() => {}) }
     } else if (ctx) {
       if (v) ctx.suspend().then(notify, () => {})
       else ctx.resume().then(notify, () => {})
@@ -337,7 +340,7 @@ export const crowd = {
   },
   // fase del partido: 'play' (en juego) · 'half' (descanso)
   phase(p) {
-    if (p === 'half') { stopCur(1.2); setAmb(AMB_HALF, 3) } else setAmb(AMB, 2)
+    if (p === 'half') { log('ref-half', null); play('refhalf', 0.9, 0.2); setAmb(AMB_HALF, 3) } else setAmb(AMB, 2)
   },
   // empieza una ocasión clara: la grada se levanta si es del local; si es del visitante, silba
   chance(home) {
@@ -361,12 +364,10 @@ export const crowd = {
     if (homeGoal) play('whistle', 1, 0.2)
     else { play(pick('goal1', 'goal2'), 0.9, 0.2); dip(AMB_DUCK, 5, 2.5) }
   },
-  // final del partido (resultado del equipo de casa): aplauso si gana, pitada si pierde; el ambiente se apaga
+  // final: tres pitidos; después aplausos de una grada numerosa solo si gana el local
   fullTime(res) {
     log('end-' + res, null)
-    if (res === 'win') play(pick('goal1', 'goal2'), 0.7, 0.4)
-    else if (res === 'loss') play('whistle', 0.85, 0.4)
-    else stopCur(1)
+    play(res === 'win' ? 'endwin' : 'refend', 1.0, 0.3)
     setAmb(0, 7)
   },
 }

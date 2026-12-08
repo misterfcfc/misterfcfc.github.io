@@ -5,6 +5,7 @@ Grabaciones reales con licencia CC0 (dominio público) de freesound.org:
   · «Sound Of Sankt Pauli» (Philipp Feit, itmightgetloud), estadio Millerntor del FC St. Pauli:
       829454 General Ambience (ambiente), 829455 Goal (gol), 829452 Chance Missed («¡uyyy!»), 829453 Excited (tensión)
   · «applause.wav» (cognito perceptu), aplausos de estadio, Freesound 57587 (CC0)
+  · «Referee whistle blow, gymnasium» (SpliceSound), Freesound 218318 (CC0), copia OGG acreditada en github.com/robwizzie/fetch
   · GSC24 (Shane Vincent, ShangusBurger): 763915 Crowd Whistling (silbidos), 763807 Booing, Angry (abucheo)
 
 Cada grabación es una recopilación de tomas separadas por silencio; aquí se cortan los trozos (tiempos medidos con la
@@ -29,6 +30,7 @@ SRC = {
     "whistling": "https://cdn.freesound.org/previews/763/763915_11744683-hq.mp3",
     "applause": "https://cdn.freesound.org/previews/57/57587_57789-hq.mp3",
     "booing": "https://cdn.freesound.org/previews/763/763807_11744683-hq.mp3",
+    "referee": "https://raw.githubusercontent.com/robwizzie/fetch/98642ec720a4/assets/audio/sfx/whistle/fs218318.ogg",
 }
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36"
 LEVEL = 0.86          # compression_level de libsndfile/LAME (≈ 70 kbps en estéreo a 48 kHz)
@@ -37,7 +39,7 @@ MARGIN = 0.3          # margen periódico del bucle (s)
 
 def load(name):
     os.makedirs(CACHE, exist_ok=True)
-    p = os.path.join(CACHE, name + ".mp3")
+    p = os.path.join(CACHE, name + (".ogg" if name == "referee" else ".mp3"))
     if not os.path.exists(p):
         data = urllib.request.urlopen(urllib.request.Request(SRC[name], headers={"User-Agent": UA}), timeout=120).read()
         open(p, "wb").write(data)
@@ -128,22 +130,45 @@ def main():
     write("goal2", norm_peak(fade(cut(goal, sr, 37.5, 49.0), sr, 0.03, 3.0), -1.0), sr, meta)
 
     miss, sr = load("missed")
-    # «¡uyyy!»: tres reacciones distintas (tomas 4, 5 y 1)
+    # Ocasiones falladas: solo el «uyyy», sin aplausos.
+    for name, t0, t1 in [("ooh1", 37.5, 43.0), ("ooh2", 45.0, 49.5), ("ooh3", 0.0, 6.5)]:
+        write(name, norm_peak(fade(cut(miss, sr, t0, t1), sr, 0.03, 1.4), -2.0), sr, meta)
+
+    # Pitidos del árbitro: dos al descanso y tres al final (costumbre, no regla obligatoria).
+    ref, rsr = load("referee")
     applause, apsr = load("applause")
-    if apsr != sr:
-        from scipy.signal import resample_poly
-        from math import gcd
-        d = gcd(sr, apsr)
-        applause = resample_poly(applause, sr // d, apsr // d, axis=0)
-    applause = norm_rms(fade(cut(applause, sr, 0.0, 5.5), sr, 0.25, 1.1), -16.0, -2.0)
-    # El murmullo de decepción se transforma en aplauso, sin temporizadores que sobrevivan a la pausa.
-    for name, t0, t1, offset in [("ooh1", 37.5, 43.0, 3.4), ("ooh2", 45.0, 49.5, 2.55), ("ooh3", 0.0, 6.5, 2.7)]:
-        reaction = norm_peak(fade(cut(miss, sr, t0, t1), sr, 0.03, 1.4), -2.0)
-        start = int(offset * sr)
-        mixed = np.zeros((max(len(reaction), start + len(applause)), 2), dtype=np.float32)
-        mixed[:len(reaction)] += reaction
-        mixed[start:start + len(applause)] += applause
-        write(name, norm_peak(mixed, -1.0), sr, meta)
+    from scipy.signal import resample_poly
+    from math import gcd
+    def at_rate(x, source):
+        d = gcd(sr, source)
+        return resample_poly(x, sr // d, source // d, axis=0) if sr != source else x
+    ref = norm_peak(at_rate(ref, rsr), -3.0)
+    applause = at_rate(applause, apsr)
+    # Superposición de varias tomas desplazadas para una grada más poblada, no aplausos aislados.
+    n = int(8.5 * sr)
+    crowd = np.zeros((n, 2), dtype=np.float32)
+    for offset, shift, scale in [(0, 0, 1), (0.24, 1.1, 0.7), (0.65, 2.2, 0.6)]:
+        pos = int(offset * sr)
+        layer = np.roll(applause, int(shift * sr), axis=0)
+        take = min(len(layer), n - pos)
+        crowd[pos:pos + take] += layer[:take] * scale
+    crowd = norm_rms(fade(crowd, sr, 0.45, 1.8), -14.5, -2.0)
+    def whistles(count):
+        out = np.zeros((int((count * 0.78 + 0.1) * sr), 2), dtype=np.float32)
+        for i in range(count):
+            pos = int(i * 0.78 * sr)
+            out[pos:pos + len(ref)] += ref
+        return out
+    half = whistles(2)
+    end = whistles(3)
+    write("refhalf", half, sr, meta)
+    write("refend", end, sr, meta)
+    # Todo en un clip para respetar pausa y silencio sin temporizadores asíncronos.
+    offset = int(2.35 * sr)
+    winner = np.zeros((offset + len(crowd), 2), dtype=np.float32)
+    winner[:len(end)] += end
+    winner[offset:] += crowd
+    write("endwin", winner, sr, meta)
 
     exc, sr = load("excited")
     # tensión: la grada que se va levantando mientras llega la jugada (subida de −37 a −17 dB en 4 s, toma 6)
