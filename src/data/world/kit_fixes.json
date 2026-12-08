@@ -2416,5 +2416,83 @@
     "primary": "#ffffff",
     "secondary": "#1650b7",
     "number": "#111111"
+  },
+  "100370": {
+    "pattern": "solid",
+    "primary": "#ffffff",
+    "secondary": "#171717",
+    "number": "#111111"
+  },
+  "100306": {
+    "pattern": "stripes",
+    "primary": "#f5a31c",
+    "secondary": "#151515",
+    "number": "#111111"
+  },
+  "100382": {
+    "pattern": "solid",
+    "primary": "#91c6ea",
+    "secondary": "#ffffff",
+    "number": "#111111"
+  },
+  "100393": {
+    "pattern": "solid",
+    "primary": "#d71931",
+    "secondary": "#ffffff",
+    "number": "#ffffff"
+  },
+  "100394": {
+    "pattern": "solid",
+    "primary": "#ffffff",
+    "secondary": "#172747",
+    "number": "#111111"
+  },
+  "100352": {
+    "pattern": "solid",
+    "primary": "#e2192f",
+    "secondary": "#ffffff",
+    "number": "#ffffff"
+  },
+  "100375": {
+    "pattern": "solid",
+    "primary": "#174ac0",
+    "secondary": "#ffffff",
+    "number": "#ffffff"
+  },
+  "100152": {
+    "pattern": "solid",
+    "primary": "#df1c2b",
+    "secondary": "#ffffff",
+    "number": "#ffffff"
+  },
+  "100570": {
+    "pattern": "stripes",
+    "primary": "#111111",
+    "secondary": "#1653bd",
+    "number": "#ffffff"
+  },
+  "100341": {
+    "pattern": "stripes",
+    "primary": "#dc1d2f",
+    "secondary": "#ffffff",
+    "number": "#ffffff"
+  },
+  "100254": {
+    "pattern": "solid",
+    "primary": "#10203b",
+    "secondary": "#ffffff",
+    "number": "#ffffff"
+  },
+  "368": {
+    "pattern": "solid",
+    "primary": "#ffffff",
+    "secondary": "#dc202d",
+    "number": "#111111"
+  },
+  "106101": {
+    "pattern": "stripes",
+    "primary": "#151515",
+    "secondary": "#e11e2d",
+    "number": "#ffffff"
   }
 }

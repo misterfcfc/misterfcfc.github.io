@@ -66,3 +66,19 @@ Cobertura parcial: esto no verifica al resto de los más de 4.000 clubes. Los da
 - Kilmarnock: https://en.wikipedia.org/wiki/Kilmarnock_F.C. — `_kilmarnock2627h`
 - Villarreal CF: https://en.wikipedia.org/wiki/Villarreal_CF — `_villarreal2627h`
 - RC Deportivo: https://en.wikipedia.org/wiki/Deportivo_de_A_Coruña — `_depor2627h`
+
+## Tercera tanda
+
+- Fulham: https://en.wikipedia.org/wiki/Fulham_F.C. — `_fulham2627h`
+- Hull City: https://en.wikipedia.org/wiki/Hull_City_A.F.C. — `_hull2627h`
+- Manchester City: https://en.wikipedia.org/wiki/Manchester_City_F.C. — `_mancity2627h`
+- Nottingham Forest: https://en.wikipedia.org/wiki/Nottingham_Forest_F.C. — `_nottingham2627h`
+- Preston North End: https://en.wikipedia.org/wiki/Preston_North_End_F.C. — `_preston2627h`
+- Wrexham: https://en.wikipedia.org/wiki/Wrexham_A.F.C. — `_wrexham2627h`
+- Leicester City: https://en.wikipedia.org/wiki/Leicester_City_F.C. — `_leicester2627h`
+- FC Twente: https://en.wikipedia.org/wiki/FC_Twente — `_twente2627h`
+- Club Brugge: https://en.wikipedia.org/wiki/Club_Brugge_KV — `_brugge2627h`
+- Swindon Town: https://en.wikipedia.org/wiki/Swindon_Town_F.C. — `_swindon2627h`
+- Falkirk: https://en.wikipedia.org/wiki/Falkirk_F.C. — `_falkirk2627h`
+- Sevilla FC: https://en.wikipedia.org/wiki/Sevilla_FC — `_sevilla2627h`
+- Cúcuta Deportivo: https://en.wikipedia.org/wiki/Cúcuta_Deportivo — `_CDl20261`
