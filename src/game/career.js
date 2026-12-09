@@ -786,7 +786,7 @@ function quickInjury(st, f, p, club) {
 }
 // Resultado del simulador rápido: estadísticas y lesiones (el cansancio de estos equipos lo lleva la rotación, según
 // el calendario: si vuelven a jugar enseguida, descansan titulares)
-function applyQuick(st, f, out, { discipline = true } = {}) {
+export function applyQuick(st, f, out, { discipline = true } = {}) {
   const { res, H, A } = out
   f.r = res
   const ps = st.pstats[f.comp] || (st.pstats[f.comp] = {})
@@ -795,7 +795,7 @@ function applyQuick(st, f, out, { discipline = true } = {}) {
     for (const pid of R.xi) {
       const p = st.players[pid]
       if (!p) continue
-      const dismissal = (res.c || []).find((c) => c[0] === side && c[1] === pid)
+      const dismissal = (res.c || []).find((c) => c[0] === side && c[1] === pid && (c[2] === 'R' || c[2] === 'YR'))
       if (club) { p.stats.apps++; p.stats.starts++; p.stats.mins += dismissal ? dismissal[3] : 90 }
       bumpP(ps, pid, 0)
       if (club && p.pos === 'PO') { p.stats.ga += conceded; if (!conceded) p.stats.cs++ }
@@ -810,15 +810,24 @@ function applyQuick(st, f, out, { discipline = true } = {}) {
       if (!p.injury && rand() < 0.004) quickInjury(st, f, p, club)
     }
   })
-  // Las rojas simuladas también cuentan para sanciones y estadísticas, como en el motor completo.
+  // Las tarjetas del simulador rápido cuentan igual que las del motor completo.
   if (club) for (const c of res.c || []) {
     const p = st.players[c[1]]
     if (!p) continue
-    p.stats.red = (p.stats.red || 0) + 1
-    if (c[2] === 'YR') p.stats.yel = (p.stats.yel || 0) + 1
-    if (discipline) {
-      p.newSusp = (p.newSusp || 0) + (c[2] === 'YR' ? 1 : randInt(1, 3))
-      p.suspReason = c[2] === 'YR' ? 'Expulsión por doble amarilla' : 'Tarjeta roja directa'
+    if (c[2] === 'Y') {
+      p.stats.yel = (p.stats.yel || 0) + 1
+      // Una doble amarilla se sanciona por la expulsión, sin sumar esas tarjetas al ciclo de cinco.
+      const double = (res.c || []).some((x) => x[0] === c[0] && x[1] === c[1] && x[2] === 'YR')
+      if (discipline && !double) {
+        p.yAcc = (p.yAcc || 0) + 1
+        if (p.yAcc >= 5) { p.yAcc -= 5; p.newSusp = (p.newSusp || 0) + 1; p.suspReason = 'Acumulación de 5 amarillas' }
+      }
+    } else if (c[2] === 'R' || c[2] === 'YR') {
+      p.stats.red = (p.stats.red || 0) + 1
+      if (discipline) {
+        p.newSusp = (p.newSusp || 0) + (c[2] === 'YR' ? 1 : randInt(1, 3))
+        p.suspReason = c[2] === 'YR' ? 'Expulsión por doble amarilla' : 'Tarjeta roja directa'
+      }
     }
   }
   for (const g of res.g) {
@@ -839,7 +848,7 @@ function weeksText(days) {
 }
 
 // Sanciones: los sancionados de los equipos que juegan hoy cumplen un partido
-function serveSuspensions(st, fs) {
+export function serveSuspensions(st, fs) {
   for (const f of fs) {
     for (const cid of [f.h, f.a]) {
       for (const p of squadOf(st, cid)) {
@@ -851,7 +860,7 @@ function serveSuspensions(st, fs) {
     }
   }
 }
-function newSuspensions(st, fs) {
+export function newSuspensions(st, fs) {
   for (const f of fs) {
     for (const cid of [f.h, f.a]) {
       for (const p of squadOf(st, cid)) {
@@ -907,7 +916,6 @@ function simDayInner(st, date, fs, { fast = false, results = null } = {}) {
   const ul = userLeague(st)
   const ugf = fast ? null : safeStep('grupo del usuario', () => userGroupFilter(st, ul), null)
   const official = fs.filter((f) => !isFriendly(st, f))
-  if (!fast) safeStep('sanciones', () => serveSuspensions(st, official))
   for (const f of fs) {
     // cada partido por separado: si uno falla (un caso raro), se le da un resultado y el día sigue (si no, la partida se
     // quedaba parada en ese día para siempre)
@@ -942,6 +950,8 @@ function simDayInner(st, date, fs, { fast = false, results = null } = {}) {
       }
     }
   }
+  // Se cumple la sanción durante este partido, no antes de elegir la alineación.
+  if (!fast) safeStep('sanciones cumplidas', () => serveSuspensions(st, official))
   if (!fast) safeStep('sanciones nuevas', () => newSuspensions(st, official))
   progressComps(st)
   if (!fast) safeStep('noticias del día', () => dayNews(st, official))

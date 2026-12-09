@@ -45,11 +45,11 @@ export function quickCards(st, sides) {
     const eligible = sides[side].xi.filter((pid) => st.players[pid] && !dismissed[side].has(pid))
     if (!eligible.length) continue
     const pid = pickW(eligible.map((id) => [id, FOUL_WEIGHTS[st.players[id].pos] ?? 1]))
-    if (rand() < 0.0055) { cards.push([side, pid, 'R', minute]); dismissed[side].add(pid); continue }
+    if (rand() < 0.003) { cards.push([side, pid, 'R', minute]); dismissed[side].add(pid); continue }
     const already = yellows[side].has(pid)
-    if (rand() < (already ? 0.11 : 0.165)) {
+    if (rand() < (already ? 0.055 : 0.165)) {
       if (already) { cards.push([side, pid, 'YR', minute]); dismissed[side].add(pid) }
-      else yellows[side].add(pid)
+      else { yellows[side].add(pid); cards.push([side, pid, 'Y', minute]) }
     }
   }
   return cards

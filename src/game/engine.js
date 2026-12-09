@@ -287,8 +287,8 @@ function foul(m, key) {
   adjustRating(m, key, fouler, -0.04)
   const ctx = { ...ctxBase(m), team: s.name, player: nm(m, fouler), victim: nm(m, victim) }
   const already = s.yellows[fouler] || 0
-  if (chance(0.0055)) return sendOff(m, key, fouler, 'red', ctx)
-  if (chance(already ? 0.11 : 0.165)) {
+  if (chance(0.003)) return sendOff(m, key, fouler, 'red', ctx)
+  if (chance(already ? 0.055 : 0.165)) {
     s.yellows[fouler] = already + 1
     m.stats[key].yellows++
     adjustRating(m, key, fouler, -0.35)
