@@ -3,7 +3,7 @@
 //  · Se mejoran pagando (del presupuesto de fichajes): el usuario cuando quiere y la IA cuando le sobra dinero y no
 //    necesita fichar.
 //  · Precio: EL MISMO PARA TODOS LOS CLUBES, el tuyo y los de la IA, sea cual sea su categoría. Las primeras
-//    estrellas son baratas (un club modesto puede ir subiendo poco a poco: de 1 a 7 estrellas, 1,96 M en total) y las
+//    estrellas son baratas (un club modesto puede ir subiendo poco a poco: de 1 a 7 estrellas, 3,92 M en total) y las
 //    tres últimas (8.ª, 9.ª y 10.ª) cuestan millones: solo los grandes pueden aspirar a ellas.
 //  · La IA paga lo mismo, pero sigue siendo igual de prudente que antes al decidir si invierte (AI_COMFORT): si no, con
 //    los precios bajos todos los clubes subían estrellas sin parar y el mundo se llenaba de instalaciones de 8 a 10.
@@ -18,9 +18,9 @@ import { ATHLETIC } from './policy'
 export const FAC_MAX = 10
 export const FAC_KEYS = ['train', 'youth']
 export const FAC_LABEL = { train: 'Entrenamiento', youth: 'Cantera' }
-// Coste de subir A n estrellas (desde n − 1), el mismo para todos los clubes. De 1 a 7 estrellas: 1,96 M€; la 8.ª, la
-// 9.ª y la 10.ª: 26 M€ más (27,96 M€ en total por instalación)
-export const FAC_COST = [0, 0, 30_000, 60_000, 120_000, 250_000, 500_000, 1_000_000, 4_000_000, 8_000_000, 14_000_000]
+// Coste de subir A n estrellas (desde n − 1), el mismo para todos los clubes. De 1 a 7 estrellas: 3,92 M€; la 8.ª, la
+// 9.ª y la 10.ª: 52 M€ más (55,92 M€ en total por instalación)
+export const FAC_COST = [0, 0, 60_000, 120_000, 240_000, 500_000, 1_000_000, 2_000_000, 8_000_000, 16_000_000, 28_000_000]
 // Dinero que un club de la IA quiere tener para gastarse en cada estrella (su prudencia, no lo que paga): pide tener el
 // triple de esto (el Athletic, 1,2 veces) y no invierte si necesita fichar
 const AI_COMFORT = [0, 0, 300_000, 500_000, 800_000, 1_300_000, 2_000_000, 3_200_000, 5_000_000, 8_000_000, 12_500_000]

@@ -1,6 +1,6 @@
 import { playerKit } from '../game/world/goalkeeperKit'
 import { RedCards, expulsions } from '../components/RedCards'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useGame } from '../store'
 import { Modal, ModalHeader, Button, Crest, RatingBadge, PosBadge, Flag, FormChips, StarIcon, Chip, cx, AbsenceNote, KitShirt } from '../components/ui'
 import { InboxList } from '../pages/Dashboard'
@@ -79,8 +79,8 @@ export function ConfirmResetModal({ onClose }) {
 
 // Ficha de club / estudio del rival
 // Altas y bajas del club en la temporada (registro del mercado mundial)
-function ClubTransfers({ clubId }) {
-  const { state, setModal } = useGame()
+function ClubTransfers({ clubId, openPlayer }) {
+  const { state } = useGame()
   const season = seasonOf(state.date)
   const T = state.transfers.filter((t) => (t.to === clubId || t.from === clubId) && seasonOf(t.date) === season)
   if (!T.length) return null
@@ -88,7 +88,7 @@ function ClubTransfers({ clubId }) {
   const sum = (a) => a.reduce((x, t) => x + t.fee, 0)
   const row = (t, other) => (
     <li key={`${t.pid}-${t.date}`}>
-      <button type="button" onClick={() => setModal({ type: 'player', pid: t.pid })} className="w-full flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-surface-700/50 text-left">
+      <button type="button" onClick={() => openPlayer(t.pid)} className="w-full flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-surface-700/50 text-left">
         {t.pos && <PosBadge pos={t.pos} size="sm" />}
         <span className="text-sm text-text-body truncate flex-1">{t.name}</span>
         {other ? <Crest id={other} className="w-4 h-4" title={state.clubs[other]?.name} /> : <span className="text-[10px] font-bold text-accent-green">LIBRE</span>}
@@ -111,8 +111,10 @@ function ClubTransfers({ clubId }) {
 }
 
 // Ficha de una selección nacional: convocatoria actual (sus 26 mejores), palmarés y últimos partidos
-function NationModal({ id, onClose }) {
-  const { state, setModal, openPlayer } = useGame()
+function NationModal({ id, onClose, scroll }) {
+  const { state, setModal } = useGame()
+  const bodyRef = useRef(null)
+  const openPlayer = (pid) => setModal({ type: 'player', pid, back: { type: 'club', clubId: id, scroll: bodyRef.current?.scrollTop || 0 } })
   const n = state.clubs[id]
   const squad = (state.ntSquads?.[id] || []).map((pid) => state.players[pid]).filter(Boolean)
   const ORDER = { GK: 0, DF: 1, MF: 2, FW: 3 }
@@ -121,7 +123,7 @@ function NationModal({ id, onClose }) {
   const played = fx.filter((f) => f.r).slice(-6).reverse()
   const next = fx.find((f) => !f.r)
   return (
-    <Modal onClose={onClose} maxWidth="max-w-3xl">
+    <Modal onClose={onClose} maxWidth="max-w-3xl" bodyRef={bodyRef} initialScroll={scroll}>
       <ModalHeader onClose={onClose} sub={`Selección nacional · ${CONFEDERATIONS[n.conf] || n.conf} · ${n.abbr}`}>{n.name}</ModalHeader>
       <div className="p-5 space-y-5" data-testid="seleccion">
         <div className="flex items-center gap-4">
@@ -166,12 +168,14 @@ function NationModal({ id, onClose }) {
   )
 }
 
-export function ClubModal({ clubId, onClose }) {
-  if (clubId >= 30_000_000 && clubId < 31_000_000) return <NationModal id={clubId} onClose={onClose} />
-  return <ClubSheet clubId={clubId} onClose={onClose} />
+export function ClubModal({ clubId, onClose, scroll }) {
+  if (clubId >= 30_000_000 && clubId < 31_000_000) return <NationModal id={clubId} onClose={onClose} scroll={scroll} />
+  return <ClubSheet clubId={clubId} onClose={onClose} scroll={scroll} />
 }
-function ClubSheet({ clubId, onClose }) {
+function ClubSheet({ clubId, onClose, scroll }) {
   const { state, derived, setModal } = useGame()
+  const bodyRef = useRef(null)
+  const openPlayer = (pid) => setModal({ type: 'player', pid, back: { type: 'club', clubId, scroll: bodyRef.current?.scrollTop || 0 } })
   const c = state.clubs[clubId]
   const row = leagueRow(state, clubId)
   const squad = useMemo(() => squadOf(state, clubId).sort((a, b) => b.ovr - a.ovr), [state, clubId])
@@ -181,7 +185,7 @@ function ClubSheet({ clubId, onClose }) {
   void derived
   const isUser = clubId === state.clubId
   return (
-    <Modal onClose={onClose} maxWidth="max-w-3xl">
+    <Modal onClose={onClose} maxWidth="max-w-3xl" bodyRef={bodyRef} initialScroll={scroll}>
       <ModalHeader onClose={onClose} sub={`${c.league ? compName(state, c.league) : COUNTRIES[c.country]?.name || ''} · ${c.stadium} · ${fmtInt(c.capacity)} espectadores`}>{isUser ? c.name : `Estudiar rival · ${c.name}`}</ModalHeader>
       <div className="p-5 grid grid-cols-1 md:grid-cols-3 gap-5">
         <div className="space-y-4">
@@ -242,7 +246,7 @@ function ClubSheet({ clubId, onClose }) {
                 <ul className="space-y-1">
                   {squad.filter((p) => POS_GROUP[p.pos] === g.id).slice(0, 8).map((p) => (
                     <li key={p.id}>
-                      <button type="button" onClick={() => setModal({ type: 'player', pid: p.id })} className="w-full flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-surface-700/50 text-left">
+                      <button type="button" onClick={() => openPlayer(p.id)} className="w-full flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-surface-700/50 text-left">
                         <KitShirt kit={playerKit(state.clubs[clubId]?.kit, p)} number={p.num} size={30} />
                         <PosBadge pos={p.pos} size="sm" />
                         <Flag code={p.flag} />
@@ -259,7 +263,7 @@ function ClubSheet({ clubId, onClose }) {
             ))}
           </div>
           {!FORMATIONS[c.formation] && null}
-          <ClubTransfers clubId={clubId} />
+          <ClubTransfers clubId={clubId} openPlayer={openPlayer} />
         </div>
       </div>
     </Modal>

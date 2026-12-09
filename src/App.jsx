@@ -29,7 +29,7 @@ import { seasonLabel } from './game/career'
 function Modals() {
   const { modal, setModal } = useGame()
   if (!modal) return null
-  const close = () => setModal(null)
+  const close = () => setModal(modal.back || null)
   switch (modal.type) {
     case 'player': return <PlayerModal pid={modal.pid} onClose={close} />
     case 'prematch': return <PreMatchModal fixtureId={modal.fixtureId} onClose={close} />
@@ -39,7 +39,7 @@ function Modals() {
     case 'inbox': return <InboxModal onClose={close} />
     case 'message': return <MessageModal id={modal.id} onClose={close} />
     case 'confirmReset': return <ConfirmResetModal onClose={close} />
-    case 'club': return <ClubModal clubId={modal.clubId} onClose={close} />
+    case 'club': return <ClubModal clubId={modal.clubId} scroll={modal.scroll} onClose={close} />
     case 'palmares': return <PalmaresModal clubId={modal.clubId} onClose={close} onBack={modal.from === 'club' ? () => setModal({ type: 'club', clubId: modal.clubId }) : null} />
     case 'more': return <MoreSheet onClose={close} />
     case 'backup': return <BackupModal onClose={close} />

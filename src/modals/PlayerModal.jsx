@@ -91,6 +91,8 @@ export default function PlayerModal({ pid, onClose }) {
         </div>
       </div>
 
+      <PlayerAwards p={p} />
+
       <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border-default">
         <div className="p-5">
           <h4 className="font-heading text-xs font-semibold text-text-secondary mb-4">Habilidades</h4>
@@ -139,8 +141,6 @@ export default function PlayerModal({ pid, onClose }) {
           )}
         </div>
       </div>
-
-      <PlayerAwards p={p} />
 
       <div className="px-5 py-4 border-t border-border-default flex flex-wrap items-center justify-end gap-2 sticky bottom-0 bg-surface-800">
         {mine && p.sold && (
