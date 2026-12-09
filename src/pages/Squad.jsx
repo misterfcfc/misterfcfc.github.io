@@ -11,7 +11,7 @@ const MODES = [{ id: 'tactical', label: 'Táctico' }, { id: 'planning', label: '
 
 function StatusCell({ p }) {
   if (p.injury) return <Chip color="red" className="!normal-case !tracking-normal">{p.injury.name} · {injuryLeft(p.injury).toLowerCase()}</Chip>
-  if (p.susp > 0) return <Chip color="red" className="!normal-case !tracking-normal">Sancionado · {p.susp}</Chip>
+  if (p.susp > 0) return <Chip color="red" className="!normal-case !tracking-normal">Sancionado{p.suspDetail ? ` por ${p.suspDetail}` : ''} · {p.susp}</Chip>
   if (p.sold) return <Chip color="gold">Vendido</Chip>
   if (p.yAcc === 4) return <Chip color="gold" className="!normal-case !tracking-normal">Apercibido</Chip>
   return <Chip color="green">Disponible</Chip>

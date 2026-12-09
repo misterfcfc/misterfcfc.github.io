@@ -263,6 +263,10 @@ function ClubSheet({ clubId, onClose, scroll }) {
             ))}
           </div>
           {!FORMATIONS[c.formation] && null}
+          {c.randomEvents?.length > 0 && <div className="mt-5" data-testid="sucesos-club">
+            <div className="text-[11px] font-bold uppercase tracking-wide text-text-muted mb-2">Sucesos de la partida</div>
+            <ul className="space-y-2">{c.randomEvents.slice(0, 5).map((e, i) => <li key={`${e.date}-${i}`} className="rounded-lg bg-surface-700/50 p-2.5 text-xs"><div className="font-semibold text-text-primary">{e.title} · {fmtDateShort(e.date)}</div><div className="text-text-muted mt-0.5">{e.body}</div></li>)}</ul>
+          </div>}
           <ClubTransfers clubId={clubId} openPlayer={openPlayer} />
         </div>
       </div>

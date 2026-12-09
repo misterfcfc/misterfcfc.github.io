@@ -90,7 +90,7 @@ export function injuryReturn(inj, today) {
 // parte médico en una línea: «Rotura fibrilar · vuelve en 2 semanas»
 export function injuryLine(inj) {
   if (!inj) return ''
-  return `${inj.name} · ${injuryLeft(inj).toLowerCase()}`
+  return `${inj.name}${inj.cause ? ` por ${inj.cause}` : ''} · ${injuryLeft(inj).toLowerCase()}`
 }
 // progreso de la recuperación (0-1), si se conoce la duración total
 export function injuryProgress(inj) {

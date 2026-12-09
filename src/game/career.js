@@ -14,10 +14,11 @@ import {
 } from './world/season'
 import { ensureNations, refreshSquads, saveNationalState, ntCompDone, NT_BY_FLAG } from './world/nations'
 import { fixturesOnDate, fixturesOfComp, fixturesOfClub, fxById, markPlayed, groupTable, combinedTable, aggregateBefore, tableFrom, dropFixtureIndex } from './world/comps'
-import { squadOf as squadIdx, squadSize, invalidateSquads, ratingValue, setClub, addPlayer, removePlayer, allPlayers } from './world/squads'
+import { squadOf as squadIdx, squadSize, invalidateSquads, invalidateRating, ratingValue, setClub, addPlayer, removePlayer, allPlayers } from './world/squads'
 import { quickSim, extraTime } from './world/quick'
 import { rotationPlan, restSet, hasRotation, rotationValue } from './rotation'
 import { computeAwards } from './awards'
+import { randomEventsDay } from './randomEvents'
 import { reportIssue, safeStep } from './issues'
 import { seasonPrizes, leagueScale } from './prizes'
 import { NATIONAL_ONLY, ATHLETIC, P_DOMESTIC_LOW, allowedFor, lowTier, flagOfClub, natWeight, skipForeignLow, domestic } from './policy'
@@ -854,6 +855,7 @@ export function serveSuspensions(st, fs) {
       for (const p of squadOf(st, cid)) {
         if (p.susp > 0) {
           p.susp--
+          if (p.susp === 0) delete p.suspDetail
           if (p.susp === 0 && p.club === st.clubId) pushInbox(st, { from: 'Secretaría técnica', kind: 'match', subject: `${p.short} cumple sanción`, body: `${p.name} ya ha cumplido su sanción y vuelve a estar disponible.`, link: { page: 'plantilla', pid: p.id } })
         }
       }
@@ -865,7 +867,8 @@ export function newSuspensions(st, fs) {
     for (const cid of [f.h, f.a]) {
       for (const p of squadOf(st, cid)) {
         if (!p.newSusp) continue
-        p.susp += p.newSusp
+        p.susp = (p.susp || 0) + p.newSusp
+        p.suspDetail = p.suspDetail || p.suspReason
         if (p.club === st.clubId) pushInbox(st, { from: 'Comité de Competición', kind: 'match', subject: `Sanción: ${p.name}`, body: `${p.suspReason}. ${p.name} se perderá ${p.newSusp === 1 ? 'el próximo partido' : `los próximos ${p.newSusp} partidos`}.`, link: { page: 'plantilla', pid: p.id } })
         delete p.newSusp
         delete p.suspReason
@@ -1283,6 +1286,7 @@ export function advanceDay(st) {
   st.date = addDays(st.date, 1)
   const day = Number(st.date.slice(8, 10)), month = Number(st.date.slice(5, 7))
   safeStep('forma y lesiones', () => dailyFitness(st))
+  safeStep('sucesos aleatorios', () => randomEventsDay(st, RANDOM_EVENT_HOOKS, rand))
   safeStep('moral', () => weeklyMorale(st))
   if (day === 1) safeStep('cuentas del mes', () => { monthlyFinances(st, month); if ([1, 3, 6, 9, 11].includes(month)) refreshSquads(st) })
   safeStep('mercado', () => dailyMarket(st, prev))
@@ -2519,6 +2523,42 @@ function makeYouth(st, club, pos, pools, seq, { academy = false, ctx = null, won
   out.value = marketValue(out)
   return out
 }
+// Contexto de nombres y talento reutilizado durante el mes para no recorrer 100.000 jugadores por cada joya.
+const EVENT_YOUTH = new WeakMap()
+function eventGem(st, c) {
+  if (c.id !== st.clubId && squadSize(st, c.id) >= 30) return null
+  const key = `${st.seasonYear}-${st.date.slice(0, 7)}`
+  let cache = EVENT_YOUTH.get(st.players)
+  if (!cache || cache.key !== key) {
+    const pools = namePools(st)
+    cache = { key, pools, ctx: youthContext(st, pools) }
+    EVENT_YOUTH.set(st.players, cache)
+  }
+  if (c.id === st.clubId) ensureAcademy(st, cache)
+  st.youthSeq = st.youthSeq || 0
+  do { st.youthSeq++ } while (st.players[90000000 + st.youthSeq] || st.academy?.list?.some(p => p.id === 90000000 + st.youthSeq))
+  const p = makeYouth(st, c, posNeed(squadOf(st, c.id), true), cache.pools, st.youthSeq, { academy: c.id === st.clubId, ctx: cache.ctx, wonder: true })
+  const before = p.ovr
+  p.ovr = Math.min(78, Math.max(p.ovr, 60, Math.min(72, Math.round(ratingValue(st, c.id)) - 4)))
+  p.pot = [Math.max(p.ovr, p.pot[0]), Math.max(85, p.ovr, p.pot[1])]
+  for (const k of Object.keys(p.attrs)) p.attrs[k] = clamp(p.attrs[k] + p.ovr - before, 20, 95)
+  p.value = marketValue(p)
+  if (c.id === st.clubId) { p.club = 0; p.academy = true; p.scouted = true; st.academy.list.push(p) }
+  else { p.num = freeNumber(st, c.id, p.pos); p.joined = st.date; p.clause = clauseFor(p, c.rep); addPlayer(st, p); invalidateRating(st, c.id) }
+  return p
+}
+export const RANDOM_EVENT_HOOKS = {
+  squad: squadOf, markActive, scale: leagueScale, round: roundMoney, money,
+  makeGem: eventGem,
+  updatePlayer: (st, p, delta) => { for (const k of Object.keys(p.attrs || {})) p.attrs[k] = clamp(p.attrs[k] + delta, 20, 99); p.value = marketValue(p); invalidateRating(st, p.club) },
+  finance: (st, c, amount, title) => { if (c.id === st.clubId) ledger(st, `Suceso · ${title}`, amount, 'other', { budget: true }) },
+  notify: (st, c, e) => {
+    const text = `${e.body}\n\nSuceso ficticio generado durante la partida.`
+    if (c.id === st.clubId) pushInbox(st, { from: 'Actualidad del club', kind: 'board', subject: e.title, body: text, link: e.kind === 'gem' ? { page: 'instalaciones' } : e.pid ? { page: 'player', pid: e.pid } : { page: 'instalaciones' } })
+    else if (c.country === st.clubs[st.clubId]?.country && chance(0.12)) pushNews(st, { kind: 'board', title: `${c.name}: ${e.title}`, body: text, clubs: [c.id], ...(e.pid ? { pid: e.pid } : {}) })
+  },
+}
+
 // Demarcación que más falta en una plantilla (con algo de azar para las promesas del año)
 function posNeed(sq, random = false) {
   const counts = {}
@@ -2760,7 +2800,7 @@ export function startNextSeason(st) {
     // jóvenes valían el doble: un chaval con 95 de media llegaba a 1.255 M
     p.value = marketValue(p)
     p.stats = blankStats()
-    p.yAcc = 0; p.susp = 0; p.fitness = 100; p.prevOvr = p.ovr
+    p.yAcc = 0; p.susp = 0; delete p.suspDetail; p.fitness = 100; p.prevOvr = p.ovr
     if (p.club && p.contract < y + 1) {
       // en tu club no hay contratos a la vista: el vínculo se amplía solo (el sueldo se ajusta por dentro)
       if (p.club === st.clubId) { p.contract = y + randInt(2, 3); p.wage = Math.max(p.wage, renewalDemand(st, p.id)) } else if (chance(p.ovr >= 84 ? 0.93 : p.ovr >= 78 ? 0.86 : 0.8) && p.age < 34) p.contract = y + randInt(1, 3)

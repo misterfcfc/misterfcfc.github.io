@@ -28,7 +28,7 @@ export default function PlayerModal({ pid, onClose }) {
 
   const chips = []
   if (p.injury) chips.push(<Chip key="i" color="red">Lesionado · {injuryLeft(p.injury).toLowerCase()}</Chip>)
-  if (p.susp > 0) chips.push(<Chip key="s" color="red">Sancionado · {p.susp} partido{p.susp > 1 ? 's' : ''}</Chip>)
+  if (p.susp > 0) chips.push(<Chip key="s" color="red">Sancionado{p.suspDetail ? ` por ${p.suspDetail}` : ''} · {p.susp} partido{p.susp > 1 ? 's' : ''}</Chip>)
   if (mine && p.sold) chips.push(<Chip key="l" color="gold">Vendido · {state.clubs[p.sold.club]?.name}</Chip>)
   if (free) chips.push(<Chip key="f" color="green">{FREE_AGENTS}</Chip>)
   if (p.joined) chips.push(<Chip key="j" color="blue">Fichado {fmtDateLong(p.joined)}</Chip>)

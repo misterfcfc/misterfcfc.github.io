@@ -133,8 +133,7 @@ export function FormChips({ form = [], size = 'md' }) {
 export function AbsenceNote({ p, className, wrap = false }) {
   if (!p) return null
   const cls = cx('block text-[11px] leading-tight font-medium text-accent-red', wrap ? 'whitespace-normal' : 'truncate', className)
-  if (p.injury) return <span className={cls}>{injuryLine(p.injury)}</span>
-  if (p.susp > 0) return <span className={cls}>Sancionado · {p.susp === 1 ? '1 partido' : `${p.susp} partidos`}</span>
+  if (p.injury || p.susp > 0) return <span className={cls}>{p.injury && injuryLine(p.injury)}{p.injury && p.susp > 0 && ' · '}{p.susp > 0 && `Sancionado${p.suspDetail ? ` por ${p.suspDetail}` : ''} · ${p.susp === 1 ? '1 partido' : `${p.susp} partidos`}`}</span>
   return null
 }
 // Parte médico completo (ficha del jugador y enfermería): lesión, tiempo de baja, alta prevista y recuperación
@@ -147,7 +146,7 @@ export function InjuryCard({ p, today, compact = false, onClick }) {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="text-[10px] font-bold uppercase tracking-wide text-accent-red">{compact ? p.name : 'Parte médico'}</div>
-          <div className="text-sm font-semibold text-text-primary truncate">{p.injury.name}</div>
+          <div className="text-sm font-semibold text-text-primary truncate">{p.injury.name}</div>{p.injury.cause && <div className="text-[11px] text-text-muted">Por {p.injury.cause}</div>}
         </div>
         <div className="text-right shrink-0">
           <div className="text-sm font-bold text-accent-red">{injuryLeft(p.injury)}</div>
