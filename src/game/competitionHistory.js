@@ -3,6 +3,7 @@
 import HON from '../data/world/honours.json'
 import { CLUB_BASE, LEAGUE_BY_ID } from './world/data'
 import { NT_BY_ID } from './world/nations'
+import { groupRanked } from './world/season'
 import { cupNameOf, superNameOf, LEAGUE_CUP } from './world/cups'
 
 const START = 2026
@@ -35,7 +36,8 @@ function historicalIndex() {
 function realTrophies(id, comp) {
   let fid = HON.L[id] || CONT_IDS[id]
   const cup = /^CUP-(.+)$/.exec(id), sup = /^SUP-(.+)$/.exec(id), lc = /^LCUP-(.+)$/.exec(id)
-  let name = null, country = null
+  // Los identificadores históricos no son únicos entre países: una liga debe filtrar por su país.
+  let name = null, country = LEAGUE_BY_ID[id]?.country || null
   if (cup) { name = cupNameOf(cup[1]); country = cup[1] }
   if (sup) { name = superNameOf(sup[1]); country = sup[1] }
   if (lc) { fid = LEAGUE_CUP[lc[1]]?.fid; country = lc[1] }
@@ -49,6 +51,12 @@ function realTrophies(id, comp) {
 function winners(record, id) {
   const L = LEAGUE_BY_ID[id]
   const group = record.groupChampions || []
+  // Una liga de tabla única solo tiene un campeón; no mostrar líderes u otros registros como títulos.
+  if (L && !groupRanked(L) && !(L.phases?.length > 1 && !L.final)) {
+    if (record.champion != null) return [record.champion]
+    const ids = [...new Set((record.champions || []).filter(x => x != null))]
+    return ids.length === 1 ? ids : []
+  }
   const split = L && (L.phases?.length || 0) > 1 && !L.final
   let ids = group.length ? group : (record.champion == null || split) && record.champions?.length ? record.champions : [record.champion]
   return [...new Set(ids.filter(x => x != null))]
