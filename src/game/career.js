@@ -20,7 +20,7 @@ import { rotationPlan, restSet, hasRotation, rotationValue } from './rotation'
 import { computeAwards } from './awards'
 import { reportIssue, safeStep } from './issues'
 import { seasonPrizes, leagueScale } from './prizes'
-import { NATIONAL_ONLY, ATHLETIC, P_DOMESTIC_LOW, allowedFor, lowTier, flagOfClub, natWeight, skipForeignLow } from './policy'
+import { NATIONAL_ONLY, ATHLETIC, P_DOMESTIC_LOW, allowedFor, lowTier, flagOfClub, natWeight, skipForeignLow, domestic } from './policy'
 import { ensureFacilities, facOf, upgradeFacility, relegationPenalty, aiInvestFacilities, focusInvest, trainMonthly, trainSeason, trainVeteranRelief, academyIntake, FAC_LABEL } from './facilities'
 import { roundMoney, marketValue, capValues } from './value'
 import { rollAcademy, ACADEMY_Q, seeded } from './academy'
@@ -1831,7 +1831,11 @@ function aiTransfers(st) {
   // cada demarcación ordenada por media: cada intento solo recorre la franja de medias que le interesa
   for (const g of Object.values(pool)) g.sort((a, b) => a.ovr - b.ovr)
   const ctx = { pool, ranks: new Map(), all, cut, win: w }
-  for (let k = 0; k < n; k++) aiTransferOne(st, pickBuyer(), ctx)
+  for (let k = 0; k < n; k++) {
+    const buyer = pickBuyer()
+    // Parte de los intentos busca en todo el mercado nacional, no solo en la muestra mundial del día.
+    aiTransferOne(st, buyer, ctx, { domestic: !lowTier(buyer) && rand() < 0.2 })
+  }
   // categorías modestas (de la tercera para abajo): fichan más, y casi siempre jugadores de su país (policy.js). Unos
   // 3 fichajes por club en verano y 1 en invierno, repartidos por los días de la ventana
   const low = lowBuyers(st)
@@ -1856,9 +1860,11 @@ function aiTransfers(st) {
       if (squadSize(st, c.id) >= 23) continue
       if (!allowedFor(c, p) || skipForeignLow(c, p, rand())) continue
       const d = Math.abs(ratingValue(st, c.id) - 2 - p.ovr)
-      if (d < bd) { bd = d; best = c }
+      if (d > 4) continue
+      const score = d - (domestic(c, p) ? 0.8 : 0)
+      if (score < bd) { bd = score; best = c }
     }
-    if (!best || bd > 4) continue
+    if (!best) continue
     const scale = LEAGUE_BY_ID[best.league]?.wage?.[0] || 0.5
     doTransfer(st, p.id, best.id, 0, roundMoney(Math.max(p.wage * 0.9, 40_000 * scale)), randInt(1, 3))
   }
@@ -1879,11 +1885,13 @@ function playersOfFlag(st, ctx, flag, g) {
   if (!e || e.key !== key) {
     const by = new Map()
     for (const p of ctx.all) {
-      const grp = p.flag && POS_GROUP[p.pos]
+      const grp = POS_GROUP[p.pos]
       if (!grp) continue
-      let x = by.get(p.flag)
-      if (!x) by.set(p.flag, (x = { GK: [], DF: [], MF: [], FW: [] }))
-      x[grp].push(p)
+      for (const flag of new Set([p.flag, p.flag2].filter(Boolean))) {
+        let x = by.get(flag)
+        if (!x) by.set(flag, (x = { GK: [], DF: [], MF: [], FW: [] }))
+        x[grp].push(p)
+      }
     }
     for (const x of by.values()) for (const a of Object.values(x)) a.sort((u, v) => u.ovr - v.ovr)
     e = { key, by }
@@ -1939,7 +1947,7 @@ function aiTransferOne(st, buyer, ctx, { domestic: dom = false } = {}) {
     }
     targets.push(p)
   }
-  if (!targets.length) return
+  if (!targets.length) { if (dom && !only) return aiTransferOne(st, buyer, ctx); return }
   // 40 al azar (Fisher-Yates parcial)
   const m = Math.min(40, targets.length)
   for (let i = 0; i < m; i++) {
@@ -1956,7 +1964,7 @@ function aiTransferOne(st, buyer, ctx, { domestic: dom = false } = {}) {
     if (sc.league === buyer.league && sc.rep >= 4 && rand() < 0.85 && rankCached(st, ranks, p) < 5) continue
     affordable.push(p)
   }
-  if (!affordable.length) return
+  if (!affordable.length) { if (dom && !only) return aiTransferOne(st, buyer, ctx); return }
   const t = weightedPick(affordable, (p) => (p.age <= 28 ? 1.5 : 0.7) * (st.clubs[p.club]?.country === buyer.country ? 2 : 1) * (p.club ? 1 : 0.6) * natWeight(buyer, p))
   const fee = t.club ? askingPrice(st, t.id) : 0
   // cuanto más cara, más difícil que se cierre (como en la realidad: una docena de más de 60 M por verano y casi ninguna
@@ -2789,7 +2797,7 @@ export function startNextSeason(st) {
     const cands = []
     for (let k = Math.floor(p.ovr - d) - 1; k <= Math.ceil(p.ovr + d) + 1; k++) for (const c of byR.get(k) || []) if (Math.abs(rv.get(c.id) - p.ovr) <= d && squadSize(st, c.id) < cap && allowedFor(c, p) && !skipForeignLow(c, p, rand())) cands.push(c)
     if (!cands.length) continue
-    const c = pick(cands)
+    const c = weightedPick(cands, (club) => natWeight(club, p))
     setClub(st, p, c.id); p.contract = y + randInt(1, 3); p.wage = roundMoney(p.wage * 0.9); p.joined = st.date
   }
   })
