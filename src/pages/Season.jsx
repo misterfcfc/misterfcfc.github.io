@@ -291,7 +291,7 @@ function PrizeMoney({ prizes, budget }) {
           ))}
         </ul>
       ) : <div className="px-5 py-3 text-sm text-text-muted">Esta temporada no ha habido premios.</div>}
-      <div className="px-5 py-2.5 border-t border-border-default text-[11px] text-text-muted">Cuanto más arriba terminas en la liga y más lejos llegas en las copas, más cobras. Cumplir el objetivo añade un bonus. Los premios dependen de la categoría.</div>
+      <div className="px-5 py-2.5 border-t border-border-default text-[11px] text-text-muted">Cuanto más arriba terminas en la liga y más lejos llegas en las copas, más cobras. Cumplir el objetivo añade un bonus. Los premios dependen de la categoría y, en Europa, del coeficiente del país.</div>
     </div>
   )
 }

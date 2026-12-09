@@ -2,8 +2,8 @@
 // se llega en la copa y la supercopa del país y en las competiciones continentales y mundiales.
 // Se cobran al acabar la temporada y van directos al presupuesto de fichajes: el del usuario, en ese momento; el de los
 // clubes de la CPU, al empezar la temporada siguiente (junto a lo que les da su directiva).
-import { CLUB_BASE, LEAGUE_BY_ID, LEAGUES_BY_COUNTRY } from './world/data'
-import { finalTable, groupRows, groupRanked } from './world/season'
+import { CLUB_BASE, LEAGUE_BY_ID, LEAGUES_BY_COUNTRY, COUNTRIES } from './world/data'
+import { finalTable, groupRows, groupRanked, coefRanking } from './world/season'
 import { fixturesOfComp } from './world/comps'
 
 // Redondeo «de premio» (1,25M, 380K, 45K…)
@@ -155,13 +155,24 @@ function leagueRanks(st, comp) {
   return out
 }
 
+// Coeficiente UEFA acumulado al cierre: un suplemento gradual, sin reducir los premios ya existentes.
+// Fuera de Europa no existe en el juego un ranking equivalente de países: se mantiene el importe base.
+export function countryPrizeFactor(country, ranks) {
+  if (COUNTRIES[country]?.conf !== 'UEFA') return 1
+  const rank = ranks.get(country)
+  if (!Number.isFinite(rank) || rank < 1) return 1
+  return 1 + 0.5 * Math.max(0, (55 - rank) / 54)
+}
+
 // Premios de toda la temporada: total por club y, para un club (el del usuario), el detalle línea a línea
 export function seasonPrizes(st, detailFor = null, objectiveCheck = null) {
   const totals = new Map()
   const lines = []
+  const ranks = new Map(st.coefHist ? coefRanking(st).map((r) => [r.code, r.rank]) : [])
   const add = (id, amount, comp, text) => {
-    amount = prizeRound(amount)
-    if (!(amount > 0) || !st.clubs[id]) return
+    if (!st.clubs[id]) return
+    amount = prizeRound(amount * countryPrizeFactor(st.clubs[id].country, ranks))
+    if (!(amount > 0)) return
     totals.set(id, (totals.get(id) || 0) + amount)
     if (id === detailFor) lines.push({ comp: comp.id, name: comp.short || comp.name, text, amount })
   }
