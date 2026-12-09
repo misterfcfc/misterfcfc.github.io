@@ -1,3 +1,4 @@
+import { playerKit } from '../game/world/goalkeeperKit'
 import { useMemo, useState } from 'react'
 import { useGame } from '../store'
 import Pitch from '../components/Pitch'
@@ -163,7 +164,7 @@ export default function Lineup() {
                   <div key={p.id} draggable={!unavailable} onDragStart={(e) => { e.dataTransfer.setData('text/plain', 'pid:' + p.id); e.dataTransfer.effectAllowed = 'move' }}
                     onClick={() => !unavailable && onPlayerClick(p.id)}
                     className={cx('flex items-center gap-2 px-3 py-2 transition-colors', unavailable ? 'opacity-45 cursor-not-allowed' : 'cursor-pointer hover:bg-accent/5', isSel && 'bg-accent/10 ring-1 ring-inset ring-accent/40')}>
-                    <KitShirt kit={club.kit} number={p.num} size={30} />
+                    <KitShirt kit={playerKit(club.kit, p)} number={p.num} size={30} />
                     <PosBadge pos={p.pos} size="sm" />
                     <Flag code={p.flag} />
                     <span className="flex-1 min-w-0">

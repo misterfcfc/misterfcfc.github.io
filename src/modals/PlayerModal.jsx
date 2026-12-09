@@ -1,3 +1,4 @@
+import { playerKit } from '../game/world/goalkeeperKit'
 import { useState } from 'react'
 import { useGame } from '../store'
 import { Modal, IconButton, XIcon, PosBadge, Flag, Crest, KitDot, StatBar, Chip, Button, RatingBadge, StarIcon, cx, FreeAgentCrest, FREE_AGENTS, InjuryCard } from '../components/ui'
@@ -21,7 +22,7 @@ export default function PlayerModal({ pid, onClose }) {
   const mor = moraleInfo(p.morale)
   const scouting = state.scouting.find((s) => s.pid === pid && !s.done)
   const followed = state.shortlist.includes(pid)
-  const kit = club ? club.kit : { pattern: 'solid', primary: '#334155', secondary: '#334155', number: '#fff' }
+  const kit = club ? playerKit(club.kit, p) : { pattern: 'solid', primary: '#334155', secondary: '#334155', number: '#fff' }
   const ar = avgRating(p)
   const byComp = Object.entries(state.pstats || {}).map(([cid, m]) => [cid, m[pid]]).filter(([, e]) => e && e[0] > 0)
 

@@ -1,3 +1,4 @@
+import { playerKit } from '../game/world/goalkeeperKit'
 import { RedCards, expulsions } from '../components/RedCards'
 import { useEffect, useMemo } from 'react'
 import { useGame } from '../store'
@@ -242,7 +243,7 @@ function ClubSheet({ clubId, onClose }) {
                   {squad.filter((p) => POS_GROUP[p.pos] === g.id).slice(0, 8).map((p) => (
                     <li key={p.id}>
                       <button type="button" onClick={() => setModal({ type: 'player', pid: p.id })} className="w-full flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-surface-700/50 text-left">
-                        <KitShirt kit={state.clubs[clubId]?.kit} number={p.num} size={30} />
+                        <KitShirt kit={playerKit(state.clubs[clubId]?.kit, p)} number={p.num} size={30} />
                         <PosBadge pos={p.pos} size="sm" />
                         <Flag code={p.flag} />
                         <span className="min-w-0 flex-1">

@@ -1,3 +1,4 @@
+import { playerKit } from '../game/world/goalkeeperKit'
 import { useMemo, useState } from 'react'
 import { useGame } from '../store'
 import { PageTitle, SummaryCard, Segmented, RatingBadge, PosBadge, FitnessBar, MoraleDot, Chip, cx, Flag, ChevronDown, Picker, AbsenceNote, InjuryCard, KitShirt } from '../components/ui'
@@ -108,7 +109,7 @@ export default function Squad() {
               <SquadGroup key={g.id} g={g} cols={mode === 'tactical' ? 8 : mode === 'planning' ? 8 : 12}>
                 {g.players.map((p) => (
                   <tr key={p.id} onClick={() => openPlayer(p.id)} className="player-row border-t border-border-default cursor-pointer">
-                    <td className="pl-2 pr-1 py-2 text-center"><KitShirt kit={club.kit} number={p.num} size={30} className="align-middle" /></td>
+                    <td className="pl-2 pr-1 py-2 text-center"><KitShirt kit={playerKit(club.kit, p)} number={p.num} size={30} className="align-middle" /></td>
                     <td className="px-2 py-2"><PosBadge pos={p.pos} /></td>
                     <td className="px-2 py-2 min-w-[112px] max-[359px]:min-w-[96px] max-[299px]:min-w-[76px]">
                       <div className="flex items-center gap-2 min-w-0">

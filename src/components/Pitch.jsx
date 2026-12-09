@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { FORMATIONS, POS_GROUP, compatOf, slotPenalty } from '../game/constants'
 import { KitShirt, cx, ratingColor, matchRatingColor, fitnessColor } from './ui'
+import { goalkeeperKit } from '../game/world/goalkeeperKit'
 
-const GK_KIT = { pattern: 'solid', primary: '#f5b83d', secondary: '#1f2937', number: '#1c1917' }
 // color de la posición en la etiqueta (mismo código que en el resto del juego: portero, defensa, medio, delantero)
 const ROLE_CLS = { GK: 'bg-[#f5b83d] text-[#2b1b00]', DF: 'bg-[#4fb3ff] text-[#04213a]', MF: 'bg-[#2fcf74] text-[#052a14]', FW: 'bg-[#f2554a] text-white' }
 
@@ -89,7 +89,7 @@ export default function Pitch({ formation, slots, players, kit, selected, onSlot
             onClick={() => onSlotClick && onSlotClick(i)}>
             <div className="relative cursor-pointer">
               {p ? (
-                <KitShirt kit={sl.role === 'PO' ? GK_KIT : kit} number={p.num} size={dot} ring={isSel ? 'var(--accent)' : ring} className={cx(unavailable && 'opacity-50 grayscale')} />
+                <KitShirt kit={sl.role === 'PO' ? goalkeeperKit(kit) : kit} number={p.num} size={dot} ring={isSel ? 'var(--accent)' : ring} className={cx(unavailable && 'opacity-50 grayscale')} />
               ) : (
                 <span className="inline-flex items-center justify-center rounded-full border-2 border-dashed border-white/45 text-white/80 text-[10px] font-bold bg-black/10" style={{ width: dot, height: dot }}>{sl.role}</span>
               )}

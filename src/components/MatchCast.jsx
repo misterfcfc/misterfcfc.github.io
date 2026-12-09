@@ -1,3 +1,4 @@
+import { playerKit } from '../game/world/goalkeeperKit'
 // Partido en directo al estilo de OSM (Online Soccer Manager): estadio de fondo, marcador con cronómetro, línea de
 // tiempo vertical con los eventos a cada lado (local a la izquierda, visitante a la derecha), el balón volando hacia la
 // red en las ocasiones claras (sin jugadores), «¡GOL!» y «¡NOOO!» flotando por la pantalla, VAR y comentarios.
@@ -67,7 +68,7 @@ export function Stopwatch({ label, live }) {
 const SHIRT = 'M14 5.5 L7.5 8.5 L2.5 15.5 L7.6 19.6 L11 16.4 L11 35 L29 35 L29 16.4 L32.4 19.6 L37.5 15.5 L32.5 8.5 L26 5.5 Q20 10 14 5.5 Z'
 export function Jersey({ kit, num, className, uid }) {
   const p = kit?.primary || '#64748b'
-  const s = kit?.secondary && kit.secondary !== p ? kit.secondary : isLightColor(p) ? '#1e293b' : '#e2e8f0'
+  const s = kit?.pattern === 'solid' && kit?.secondary === p ? p : kit?.secondary && kit.secondary !== p ? kit.secondary : isLightColor(p) ? '#1e293b' : '#e2e8f0'
   const n = kit?.number || (isLightColor(p) ? '#0b1310' : '#ffffff')
   const id = `sh-${uid}`
   return (
@@ -158,7 +159,7 @@ function EventPill({ e, m, kit, side }) {
     <span className="relative shrink-0">
       <span className="block w-10 h-10 sm:w-12 sm:h-12 rounded-full p-[2px] osm-ava shadow-[0_4px_10px_-4px_rgba(0,0,0,0.8)]">
         <span className="flex w-full h-full rounded-full osm-ava-in items-center justify-center overflow-hidden">
-          <Jersey kit={kit} num={num} uid={e.id} className="w-[96%] h-[96%] translate-y-[4%]" />
+          <Jersey kit={playerKit(kit, m.players[e.pid])} num={num} uid={e.id} className="w-[96%] h-[96%] translate-y-[4%]" />
         </span>
       </span>
       {!goal && <Badge e={e} m={m} pos={right ? '-right-1.5' : '-left-1.5'} />}
