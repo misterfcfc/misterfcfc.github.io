@@ -19,6 +19,7 @@ import { quickSim, extraTime } from './world/quick'
 import { rotationPlan, restSet, hasRotation, rotationValue } from './rotation'
 import { computeAwards } from './awards'
 import { randomEventsDay, pruneSeasonEvents } from './randomEvents'
+import { squadNeeds, chooseNeededGroup, canSparePlayer, bestAcademyCandidate, academyBusinessFloor, roleNeedWeight } from './squadPlanning'
 import { reportIssue, safeStep } from './issues'
 import { seasonPrizes, leagueScale } from './prizes'
 import { NATIONAL_ONLY, ATHLETIC, P_DOMESTIC_LOW, allowedFor, lowTier, flagOfClub, natWeight, skipForeignLow, domestic } from './policy'
@@ -1404,7 +1405,8 @@ export function askingPrice(st, pid, knownRank = null) {
   const left = p.contract - seasonEndYear(st)
   if (left <= 0) mult *= 0.55; else if (left === 1) mult *= 0.85
   if (p.age >= 31) mult *= 0.85
-  return Math.min(roundMoney(p.value * mult), p.clause)
+  const price = Math.min(roundMoney(p.value * mult), p.clause)
+  return p.club !== st.clubId ? Math.max(price, academyBusinessFloor(p, st.date)) : price
 }
 
 export function wageDemand(st, pid, toClub = st.clubId) {
@@ -1440,7 +1442,8 @@ export function talkKey(kind, pid) { return `${kind}:${pid}` }
 // sin regateos: nunca piden más).
 export function userPrice(st, pid) {
   const p = st.players[pid]
-  return p ? roundMoney(Math.max(p.value || 0, 50_000)) : 0
+  const effectiveDate = windowAt(st.date) ? st.date : (nextWindow(st.date)?.from || st.date)
+  return p ? Math.max(roundMoney(Math.max(p.value || 0, 50_000)), p.club !== st.clubId ? academyBusinessFloor(p, effectiveDate) : 0) : 0
 }
 // Muy de vez en cuando (1 de cada 10) el club pide algo más que su valor: 3, 5, 8 millones…, nunca más de 10
 export const EXTRA_ASK_CHANCE = 0.1
@@ -1646,6 +1649,7 @@ export function doTransfer(st, pid, toClub, fee, wage, years) {
   delete p.listed
   delete p.sold
   p.joined = st.date
+  delete p.academyBusiness // la inversión solo corresponde al club que ascendió al jugador
   p.morale = clamp(p.morale + 10, 0, 100)
   p.scouted = p.scouted || toClub === st.clubId
   p.clause = clauseFor(p, to.rep)
@@ -1865,7 +1869,8 @@ function aiTransfers(st) {
       if (!allowedFor(c, p) || skipForeignLow(c, p, rand())) continue
       const d = Math.abs(ratingValue(st, c.id) - 2 - p.ovr)
       if (d > 4) continue
-      const score = d - (domestic(c, p) ? 0.8 : 0)
+      const need = squadNeeds(squadOf(st, c.id))[POS_GROUP[p.pos]]
+      const score = d - (domestic(c, p) ? 0.8 : 0) - Math.min(5, (need?.score || 0) * 0.3)
       if (score < bd) { bd = score; best = c }
     }
     if (!best) continue
@@ -1917,9 +1922,11 @@ function aiTransferOne(st, buyer, ctx, { domestic: dom = false } = {}) {
   const { pool, ranks } = ctx
   const sq = squadOf(st, buyer.id)
   if (sq.length >= 30) return
-  const g = pick(['DF', 'MF', 'FW', 'DF', 'MF', 'FW', 'GK'])
+  const needs = squadNeeds(sq)
+  const g = chooseNeededGroup(sq, rand)
   const mine = sq.filter((p) => POS_GROUP[p.pos] === g).sort((a, b) => b.ovr - a.ovr)
-  const ref = mine[Math.min(g === 'GK' ? 0 : 2, mine.length - 1)]?.ovr ?? Math.round(ratingValue(st, buyer.id)) - 3
+  const ref0 = mine[Math.min(g === 'GK' ? 0 : 2, mine.length - 1)]?.ovr ?? Math.round(ratingValue(st, buyer.id)) - 3
+  const ref = needs[g].missing ? Math.min(ref0, Math.round(ratingValue(st, buyer.id)) - 8) : ref0
   const targets = []
   // el Athletic solo mira jugadores españoles; un club modesto que busca «de casa», solo los de su país (de todos los
   // jugadores, no de la muestra del día)
@@ -1945,7 +1952,7 @@ function aiTransferOne(st, buyer, ctx, { domestic: dom = false } = {}) {
     if (flag && ((p.joined && p.joined > ctx.cut) || st.players[p.id] !== p)) continue
     if (p.club) {
       const sc = st.clubs[p.club]
-      if (squadSize(st, p.club) <= 18) continue
+      if (squadSize(st, p.club) <= 18 || !canSparePlayer(squadOf(st, p.club), p)) continue
       // a un club menor solo se vende a quien sobra (fuera de los 16 mejores de su plantilla); entre iguales, a veces
       if (sc.rep > buyer.rep) { if (rankCached(st, ranks, p) < 16) continue } else if (sc.rep === buyer.rep && rand() < 0.5) continue
     }
@@ -1969,8 +1976,9 @@ function aiTransferOne(st, buyer, ctx, { domestic: dom = false } = {}) {
     affordable.push(p)
   }
   if (!affordable.length) { if (dom && !only) return aiTransferOne(st, buyer, ctx); return }
-  const t = weightedPick(affordable, (p) => (p.age <= 28 ? 1.5 : 0.7) * (st.clubs[p.club]?.country === buyer.country ? 2 : 1) * (p.club ? 1 : 0.6) * natWeight(buyer, p))
+  const t = weightedPick(affordable, (p) => (p.age <= 28 ? 1.5 : 0.7) * (st.clubs[p.club]?.country === buyer.country ? 2 : 1) * (p.club ? 1 : 0.6) * natWeight(buyer, p) * roleNeedWeight(sq, p))
   const fee = t.club ? askingPrice(st, t.id) : 0
+  if (fee > buyer.transferBudget) return // la plantilla puede haber cambiado desde la primera valoración
   // cuanto más cara, más difícil que se cierre (como en la realidad: una docena de más de 60 M por verano y casi ninguna
   // de más de 120 M): se descarta con probabilidad 1 - e^(-traspaso / 29 M)
   if (fee > 3e6 && rand() < Math.min(0.99, 1 - Math.exp(-fee / 2.9e7))) return
@@ -2357,11 +2365,11 @@ export const ACADEMY_MAX_SQUAD = 32
 // Precio por subir a un canterano: según su media y, sobre todo, su potencial (de unos miles de euros a varios
 // millones para una joya). En los clubes modestos nunca pasa de la mitad de su presupuesto habitual (el de su
 // categoría si ha subido), para que una joya de la cantera siempre se pueda pagar. Sale del presupuesto de fichajes.
-export function academyFee(p, st = null) {
+export function academyFee(p, st = null, club = null) {
   const pm = ((p.pot?.[0] ?? p.ovr) + (p.pot?.[1] ?? p.ovr)) / 2
   const q = 0.35 * p.ovr + 0.65 * pm
   const abs = Math.exp((q - 68) * 0.2) * 3e5
-  const c = st ? userClub(st) : null
+  const c = club || (st ? userClub(st) : null)
   const cap = c ? 0.5 * Math.max(CLUB_BY_ID[c.id]?.budget || 0, c.league ? leagueScale(c.league) : 0, 2e4) : Infinity
   const v = Math.max(1e3, 1 / (1 / abs + 1 / cap))
   return v >= 1e5 ? roundMoney(v) : Math.round(v / 1e3) * 1e3
@@ -2645,7 +2653,7 @@ export function relegationExodus(st, moves) {
   return { y, list, n: 0 }
 }
 // (los descendidos venden algo más barato: cláusulas de descenso y necesidad de hacer caja)
-const exodusFee = (st, p) => roundMoney(askingPrice(st, p.id) * 0.8)
+const exodusFee = (st, p) => Math.max(roundMoney(askingPrice(st, p.id) * 0.8), p.club !== st.clubId ? academyBusinessFloor(p, st.date) : 0)
 // media de cada posible comprador: una vez por ventana (no se guarda; recalcularla cada día costaba miles de cálculos)
 const EXO_RV = new WeakMap()
 function exodusRating(st, c) {
@@ -2921,27 +2929,6 @@ export function startNextSeason(st) {
     }
     } catch (e) { reportIssue(`plantilla ${c.id}`, e) }
   }
-  // promesas del año en los clubes de la CPU (las de tu club llegan a tu cantera, en «Instalaciones»)
-  const want = intake - born.length
-  if (want > 0 && canYouth) safeStep('promesas del año', () => {
-    const elig = Object.values(st.clubs).filter((c) => c.league && c.id !== st.clubId && squadSize(st, c.id) < 27)
-    const per = new Map()
-    const cum = []
-    let tot = 0
-    for (const c of elig) { tot += (1 + 0.12 * facOf(st, c.id).youth) * ((LEAGUE_BY_ID[c.league]?.tier || 9) <= 2 ? 1.25 : 1); cum.push(tot) }
-    for (let k = 0, guard = 0; k < want && elig.length && guard < want * 4; guard++) {
-      const r = rand() * tot
-      let lo = 0, hi = cum.length - 1
-      while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < r) lo = mid + 1; else hi = mid }
-      const c = elig[lo]
-      const n = per.get(c.id) || 0
-      if (n >= 3 || squadSize(st, c.id) >= 28) continue
-      per.set(c.id, n + 1)
-      newgen(c, posNeed(squadOf(st, c.id), true))
-      k++
-    }
-  })
-  safeStep('noticias de talentos', () => newTalentNews(st, born))
   // finanzas: la directiva aporta dinero nuevo cada temporada (según el nivel del club, sus ingresos de televisión y, en
   // el tuyo, si cumpliste el objetivo). Lo que no gastas se queda en tu presupuesto. Los clubes de la CPU empiezan de
   // cero cada verano con lo que les da su directiva más los premios que ganaron la temporada pasada.
@@ -2970,6 +2957,42 @@ export function startNextSeason(st) {
     c.wageBudget = roundMoney(Math.max(c.wageBudget || 0, wb + Math.max(3e5, wb * 0.15)))
     } catch (e) { reportIssue(`presupuesto ${c.id}`, e) }
   }
+  // Cada club de la IA valora varias promesas y asciende la mejor para su plantilla. Se cobra exactamente
+  // la misma fórmula que al usuario, ya con el presupuesto de la nueva temporada calculado.
+  // No dejar de ascender talento porque se haya cubierto el cupo mundial con los relevos de retirados.
+  const aiClubCount = Object.values(st.clubs).filter(c => c.league && c.id !== st.clubId).length
+  const want = Math.max(intake - born.length, Math.round(aiClubCount * 0.25))
+  if (want > 0 && canYouth) safeStep('promesas del año', () => {
+    const elig = Object.values(st.clubs).filter(c => c.league && c.id !== st.clubId && squadSize(st, c.id) < 27)
+    const per = new Map(), cum = []
+    let tot = 0
+    for (const c of elig) { tot += (1 + 0.12 * facOf(st, c.id).youth) * ((LEAGUE_BY_ID[c.league]?.tier || 9) <= 2 ? 1.25 : 1); cum.push(tot) }
+    for (let k = 0, guard = 0; k < want && elig.length && guard < want * 4; guard++) {
+      const r = rand() * tot
+      let lo = 0, hi = cum.length - 1
+      while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < r) lo = mid + 1; else hi = mid }
+      const c = elig[lo], sq = squadOf(st, c.id), n = per.get(c.id) || 0
+      if (n >= 3 || sq.length >= 28) continue
+      const candidates = []
+      for (let i = 0; i < 3; i++) {
+        st.youthSeq++
+        candidates.push(makeYouth(st, c, posNeed(sq, true), pools, st.youthSeq, { academy: true, ctx }))
+      }
+      const investment = sq.length >= 23 && rand() < 0.3
+      const profitable = investment ? candidates.filter(p => p.value > academyFee(p, st, c) + p.wage * 1.2) : []
+      const yp = profitable.length ? profitable.sort((a, b) => (b.value - academyFee(b, st, c)) - (a.value - academyFee(a, st, c)))[0] : bestAcademyCandidate(candidates, sq)
+      const fee = academyFee(yp, st, c)
+      if (fee > Math.max(0, c.transferBudget || 0)) { per.set(c.id, 3); continue }
+      c.transferBudget -= fee
+      // Una minoría se sube como inversión, aun cuando no necesita el puesto de inmediato.
+      if (profitable.length) yp.academyBusiness = { club: c.id, fee, date: st.date, wage: yp.wage }
+      yp.gen = y; yp.joined = st.date; yp.scouted = false
+      yp.clause = Math.max(clauseFor(yp, c.rep), academyBusinessFloor(yp, st.date))
+      yp.num = freeNumber(st, c.id, yp.pos)
+      addPlayer(st, yp); c.wageBudget = Math.max(c.wageBudget || 0, wageBill(st, c.id)); born.push(yp); per.set(c.id, n + 1); k++
+    }
+  })
+  safeStep('noticias de talentos', () => newTalentNews(st, born))
   safeStep('instalaciones de la CPU', () => aiInvestFacilities(st))
   safeStep('cantera', () => ensureAcademy(st, pools && ctx ? { pools, ctx } : null))
   // la temporada que acaba ya no hace falta: se suelta antes de montar la nueva. La pantalla aún apunta a ella hasta que
