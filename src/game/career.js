@@ -2566,15 +2566,15 @@ export function relegationExodus(st, moves) {
     if (!c || c.guest || isReserveClub(c) || rand() >= 0.65) continue
     const lvl = leagueAvg(m.to)
     let selected = 0
-    // Como máximo dos figuras elegidas por descenso; nunca más que las que permitan conservar 18 jugadores.
+    // Como máximo cinco figuras elegidas por descenso; nunca más que las que permitan conservar 18 jugadores.
     const squad = squadOf(st, c.id).slice().sort((a, b) => b.ovr - a.ovr)
-    const limit = Math.min(2, Math.max(0, squad.length - 18))
-    squad.slice(0, 6).forEach((p, rank) => {
+    const limit = Math.min(5, Math.max(0, squad.length - 18))
+    squad.slice(0, 8).forEach((p, rank) => {
       if (selected >= limit) return
       const gap = p.ovr - lvl
       if (gap < 2) return
-      const pr = Math.min(0.88, [0.8, 0.7, 0.6, 0.5, 0.4, 0.3][rank] * (p.age >= 32 ? 0.45 : p.age >= 30 ? 0.75 : 1) * (gap >= 6 ? 1.1 : gap >= 3 ? 1 : 0.75))
-      if (rand() >= pr * 0.55) return
+      const pr = Math.min(0.88, [0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.25, 0.2][rank] * (p.age >= 32 ? 0.45 : p.age >= 30 ? 0.75 : 1) * (gap >= 6 ? 1.1 : gap >= 3 ? 1 : 0.75))
+      if (rand() >= pr) return
       selected++
       if (c.id === st.clubId) { list.push({ pid: p.id, from: c.id, user: 1, p: Math.round(pr * 100) / 100 }); return }
       // casi todos se marchan en las primeras semanas del verano
