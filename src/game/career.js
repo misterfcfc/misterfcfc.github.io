@@ -18,7 +18,7 @@ import { squadOf as squadIdx, squadSize, invalidateSquads, invalidateRating, rat
 import { quickSim, extraTime } from './world/quick'
 import { rotationPlan, restSet, hasRotation, rotationValue } from './rotation'
 import { computeAwards } from './awards'
-import { randomEventsDay } from './randomEvents'
+import { randomEventsDay, pruneSeasonEvents } from './randomEvents'
 import { reportIssue, safeStep } from './issues'
 import { seasonPrizes, leagueScale } from './prizes'
 import { NATIONAL_ONLY, ATHLETIC, P_DOMESTIC_LOW, allowedFor, lowTier, flagOfClub, natWeight, skipForeignLow, domestic } from './policy'
@@ -2554,8 +2554,11 @@ export const RANDOM_EVENT_HOOKS = {
   finance: (st, c, amount, title) => { if (c.id === st.clubId) ledger(st, `Suceso · ${title}`, amount, 'other', { budget: true }) },
   notify: (st, c, e) => {
     const text = `${e.body}\n\nSuceso ficticio generado durante la partida.`
-    if (c.id === st.clubId) pushInbox(st, { from: 'Actualidad del club', kind: 'board', subject: e.title, body: text, link: e.kind === 'gem' ? { page: 'instalaciones' } : e.pid ? { page: 'player', pid: e.pid } : { page: 'instalaciones' } })
-    else if (c.country === st.clubs[st.clubId]?.country && chance(0.12)) pushNews(st, { kind: 'board', title: `${c.name}: ${e.title}`, body: text, clubs: [c.id], ...(e.pid ? { pid: e.pid } : {}) })
+    if (c.id === st.clubId) {
+      st.pendingClubEvents = [...(st.pendingClubEvents || []), { ...e, clubId: c.id }]
+      pushInbox(st, { from: 'Actualidad del club', kind: 'board', subject: e.title, body: text, randomEvent: true, season: st.seasonYear, link: e.kind === 'gem' ? { page: 'instalaciones' } : e.pid ? { page: 'player', pid: e.pid } : { page: 'instalaciones' } })
+    }
+    else if (c.country === st.clubs[st.clubId]?.country && chance(0.12)) pushNews(st, { kind: 'board', title: `${c.name}: ${e.title}`, body: text, randomEvent: true, season: st.seasonYear, clubs: [c.id], ...(e.pid ? { pid: e.pid } : {}) })
   },
 }
 
@@ -2771,6 +2774,7 @@ export function startNextSeason(st) {
   })
   st.jobOffers = null; st.nextClub = null
   st.seasonYear += 1
+  pruneSeasonEvents(st)
   const y = st.seasonYear
   st.date = `${y}-07-01`
   // desarrollo, edad, contratos y retiradas

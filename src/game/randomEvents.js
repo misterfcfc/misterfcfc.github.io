@@ -82,8 +82,8 @@ export function applyRandomEvent(st, c, kind, h, rng = Math.random) {
     const p = pick(pool, rng); p.morale = Math.min(100, (p.morale ?? 70) + integer(4, 10, rng)); pid = p.id
     title = `${p.name} recupera la confianza`; body = `La moral de ${p.name} mejora tras ${pick(MORALE, rng)}.`
   } else return null
-  const event = { date: st.date, kind, title, body, ...(pid != null ? { pid } : {}) }
-  c.randomEvents = [event, ...(c.randomEvents || [])].slice(0, 8)
+  const event = { date: st.date, season: st.seasonYear, kind, title, body, ...(pid != null ? { pid } : {}) }
+  c.randomEvents = [event, ...(c.randomEvents || []).filter(e => eventInSeason(e, st.seasonYear))]
   h.notify(st, c, event)
   return event
 }
@@ -101,4 +101,18 @@ export function randomEventsDay(st, hooks, rng = Math.random) {
     if (applyRandomEvent(st, c, randomEventKind(rng), hooks, rng)) count++
   }
   return count
+}
+
+// También acepta sucesos de partidas antiguas, anteriores a la etiqueta de temporada.
+export function eventInSeason(event, year) {
+  if (!event || !Number.isFinite(Number(year))) return false
+  if (event.season != null) return Number(event.season) === Number(year)
+  return typeof event.date === 'string' && event.date >= `${year}-07-01` && event.date < `${Number(year) + 1}-07-01`
+}
+export function pruneSeasonEvents(st) {
+  if (!st?.clubs || !Number.isFinite(Number(st.seasonYear))) return
+  for (const c of Object.values(st.clubs)) if (Array.isArray(c.randomEvents)) c.randomEvents = c.randomEvents.filter(e => eventInSeason(e, st.seasonYear))
+  if (Array.isArray(st.pendingClubEvents)) st.pendingClubEvents = st.pendingClubEvents.filter(e => eventInSeason(e, st.seasonYear) && e.clubId === st.clubId)
+  const isRandom = e => e?.randomEvent || e?.body?.includes('Suceso ficticio generado durante la partida.')
+  for (const key of ['news', 'inbox']) if (Array.isArray(st[key])) st[key] = st[key].filter(e => !isRandom(e) || eventInSeason(e, st.seasonYear))
 }

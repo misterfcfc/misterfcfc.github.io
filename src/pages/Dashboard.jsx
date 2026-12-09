@@ -287,7 +287,7 @@ export default function Dashboard() {
     <div className="max-w-7xl mx-auto px-4 pb-8">
       <div className="mt-6 mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <div className="text-xs font-semibold text-accent mb-1.5">{lc?.name}</div>
+          <div className="text-xs font-semibold text-accent mb-1.5">{lc?.name} · Temporada {state.seasonYear}/{state.seasonYear + 1}</div>
           <h2 className="font-heading text-[28px] lg:text-[34px] font-bold tracking-tight text-text-primary leading-none">Inicio</h2>
           <p className="text-sm text-text-muted mt-2">{club.full}</p>
         </div>

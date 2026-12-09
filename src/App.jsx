@@ -1,4 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { fmtDateLong } from './game/utils'
 import { useGame } from './store'
 import { AppBar, Sidebar, TopBar, BottomNav, Toasts, Footer, MoreSheet } from './components/Layout'
 import NewGame from './pages/NewGame'
@@ -94,6 +96,34 @@ function LiveFallback() {
   return <div className="min-h-dvh-safe flex items-center justify-center text-sm text-text-muted">Terminando el partido…</div>
 }
 
+// Cada suceso propio espera su turno y no se cierra solo: se conserva incluso si se vuelve a abrir la partida.
+function ClubEventNotice() {
+  const { state, actSync, saveNow, busy } = useGame()
+  const [closing, setClosing] = useState(false)
+  const event = state?.pendingClubEvents?.[0]
+  if (!event || busy) return null
+  const acknowledge = async () => {
+    if (closing) return
+    setClosing(true)
+    try {
+      actSync(s => { if (s.pendingClubEvents?.length) s.pendingClubEvents.shift() })
+      await saveNow()
+    } finally { setClosing(false) }
+  }
+  const node = <div className="fixed inset-0 z-[85] flex items-center justify-center bg-black/80 px-4" data-testid="aviso-suceso">
+    <section role="dialog" aria-modal="true" aria-labelledby="suceso-titulo" className="w-full max-w-md rounded-3xl border border-border-strong bg-surface-800 p-6 shadow-2xl text-text-primary">
+      <div className="text-xs font-bold uppercase tracking-widest text-accent">Actualidad de tu equipo</div>
+      <div className="mt-2 text-xs text-text-muted">{fmtDateLong(event.date)} · {state.clubs[state.clubId]?.name}</div>
+      <h2 id="suceso-titulo" className="mt-4 text-2xl font-heading font-bold">{event.title}</h2>
+      <p className="mt-3 text-sm leading-relaxed text-text-body">{event.body}</p>
+      <p className="mt-4 text-xs text-text-muted">Suceso ficticio de la partida. También puedes consultarlo en la bandeja de entrada.</p>
+      <button type="button" disabled={closing} onClick={acknowledge} className="mt-6 w-full rounded-full bg-accent px-5 py-3 font-bold text-on-accent disabled:opacity-50">{closing ? 'Guardando…' : 'Entendido'}</button>
+    </section>
+  </div>
+  const layer = typeof document !== 'undefined' && document.getElementById('mfc-layer')
+  return layer ? createPortal(node, layer) : node
+}
+
 // Capa de espera mientras el motor trabaja (crear el mundo, simular jornadas, nueva temporada)
 function BusyOverlay() {
   const { busy } = useGame()
@@ -133,8 +163,8 @@ export default function App() {
       <div className="text-center"><div className="mx-auto mb-3 h-9 w-9 animate-spin rounded-full border-[3px] border-surface-600 border-t-accent" /><div className="text-sm text-text-muted">Cargando partida…</div></div>
     </div>
   )
-  if (!state) return (<><ThemeController /><AppBar /><NewGame /><Footer /><Modals /><Toasts /><BusyOverlay /><SaveWarning /><UpdateBanner /><CrashNotice /></>)
-  if (route.path === 'partido' && live) return (<><ThemeController /><SafeBoundary name="partido en directo" fallback={() => <LiveFallback />}><LiveMatch /></SafeBoundary><Modals /><Toasts /><BusyOverlay /><SaveWarning /></>)
+  if (!state) return (<><ThemeController /><AppBar /><NewGame /><Footer /><Modals /><Toasts /><BusyOverlay /><ClubEventNotice /><SaveWarning /><UpdateBanner /><CrashNotice /></>)
+  if (route.path === 'partido' && live) return (<><ThemeController /><SafeBoundary name="partido en directo" fallback={() => <LiveFallback />}><LiveMatch /></SafeBoundary><Modals /><Toasts /><BusyOverlay /><ClubEventNotice /><SaveWarning /></>)
 
   const [top, sub] = route.path.split('/')
   let page
@@ -162,6 +192,7 @@ export default function App() {
       <Modals />
       <Toasts />
       <BusyOverlay />
+      <ClubEventNotice />
       <SaveWarning />
       <UpdateBanner />
       <CrashNotice />

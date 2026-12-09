@@ -1,3 +1,4 @@
+import { eventInSeason } from '../game/randomEvents'
 import { playerKit } from '../game/world/goalkeeperKit'
 import { RedCards, expulsions } from '../components/RedCards'
 import { useEffect, useMemo, useRef } from 'react'
@@ -184,6 +185,7 @@ function ClubSheet({ clubId, onClose, scroll }) {
   const obj = objectiveInfo(state, clubId)
   void derived
   const isUser = clubId === state.clubId
+  const seasonEvents = (c.randomEvents || []).filter(e => eventInSeason(e, state.seasonYear))
   return (
     <Modal onClose={onClose} maxWidth="max-w-3xl" bodyRef={bodyRef} initialScroll={scroll}>
       <ModalHeader onClose={onClose} sub={`${c.league ? compName(state, c.league) : COUNTRIES[c.country]?.name || ''} · ${c.stadium} · ${fmtInt(c.capacity)} espectadores`}>{isUser ? c.name : `Estudiar rival · ${c.name}`}</ModalHeader>
@@ -263,9 +265,9 @@ function ClubSheet({ clubId, onClose, scroll }) {
             ))}
           </div>
           {!FORMATIONS[c.formation] && null}
-          {c.randomEvents?.length > 0 && <div className="mt-5" data-testid="sucesos-club">
-            <div className="text-[11px] font-bold uppercase tracking-wide text-text-muted mb-2">Sucesos de la partida</div>
-            <ul className="space-y-2">{c.randomEvents.slice(0, 5).map((e, i) => <li key={`${e.date}-${i}`} className="rounded-lg bg-surface-700/50 p-2.5 text-xs"><div className="font-semibold text-text-primary">{e.title} · {fmtDateShort(e.date)}</div><div className="text-text-muted mt-0.5">{e.body}</div></li>)}</ul>
+          {seasonEvents.length > 0 && <div className="mt-5" data-testid="sucesos-club">
+            <div className="text-[11px] font-bold uppercase tracking-wide text-text-muted mb-2">Sucesos de esta temporada</div>
+            <ul className="space-y-2">{seasonEvents.map((e, i) => <li key={`${e.date}-${i}`} className="rounded-lg bg-surface-700/50 p-2.5 text-xs"><div className="font-semibold text-text-primary">{e.title} · {fmtDateShort(e.date)}</div><div className="text-text-muted mt-0.5">{e.body}</div></li>)}</ul>
           </div>}
           <ClubTransfers clubId={clubId} openPlayer={openPlayer} />
         </div>

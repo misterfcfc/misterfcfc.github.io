@@ -10,6 +10,7 @@ import { logEvent } from './lib/diag'
 import { onGameIssue } from './game/issues'
 import { idbGet, idbSet, idbDel, packState, unpackState } from './lib/save'
 import { createSaveQueue } from './lib/saveQueue'
+import { pruneSeasonEvents } from './game/randomEvents'
 import { exportSaveBlob, downloadBlob, saveFileName, readSaveFile } from './lib/backup'
 import { onLayerEntry } from './lib/backstack'
 
@@ -38,6 +39,7 @@ const errInfo = (e) => ({ stack: e?.stack ? String(e.stack).slice(0, 700) : unde
 function prepareSave(raw) {
   const s = unpackState(raw)
   if (!s || s.v !== 2) return null
+  try { pruneSeasonEvents(s) } catch (e) { console.warn('Sucesos de temporada', e) }
   s.gameOver = null // ya no hay destituciones: las partidas en las que te habían echado siguen adelante
   try { repairKits(s) } catch (e) { console.warn('Equipaciones', e) }
   try { repairReserveLinks(s) } catch (e) { console.warn('Filiales', e) }
