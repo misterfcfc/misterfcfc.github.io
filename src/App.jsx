@@ -47,6 +47,16 @@ function Modals() {
   }
 }
 
+// El aviso no desaparece hasta confirmar un guardado correcto, para que nadie cierre pensando que está a salvo.
+function SaveWarning() {
+  const { saveProblem, saveNow } = useGame()
+  if (!saveProblem) return null
+  return <div role="alert" data-testid="error-guardado" className="fixed z-[95] inset-x-3 top-3 rounded-2xl border border-accent-red bg-surface-800 px-4 py-3 shadow-2xl text-sm text-text-primary">
+    <strong>No se ha podido guardar la partida.</strong> No cierres el juego. Comprueba el espacio y permisos del navegador o descarga una copia en Más → Copia de seguridad.
+    <button type="button" className="ml-2 underline font-bold" onClick={() => saveNow()}>Reintentar</button>
+  </div>
+}
+
 // Una pantalla que falla al dibujarse: aviso dentro de la página (la barra de arriba y el menú siguen funcionando) y, si la
 // temporada ha terminado, el botón para empezar la siguiente (nunca te quedas sin poder avanzar)
 function PageFallback({ error, retry }) {
@@ -123,8 +133,8 @@ export default function App() {
       <div className="text-center"><div className="mx-auto mb-3 h-9 w-9 animate-spin rounded-full border-[3px] border-surface-600 border-t-accent" /><div className="text-sm text-text-muted">Cargando partida…</div></div>
     </div>
   )
-  if (!state) return (<><ThemeController /><AppBar /><NewGame /><Footer /><Modals /><Toasts /><BusyOverlay /><UpdateBanner /><CrashNotice /></>)
-  if (route.path === 'partido' && live) return (<><ThemeController /><SafeBoundary name="partido en directo" fallback={() => <LiveFallback />}><LiveMatch /></SafeBoundary><Modals /><Toasts /></>)
+  if (!state) return (<><ThemeController /><AppBar /><NewGame /><Footer /><Modals /><Toasts /><BusyOverlay /><SaveWarning /><UpdateBanner /><CrashNotice /></>)
+  if (route.path === 'partido' && live) return (<><ThemeController /><SafeBoundary name="partido en directo" fallback={() => <LiveFallback />}><LiveMatch /></SafeBoundary><Modals /><Toasts /><BusyOverlay /><SaveWarning /></>)
 
   const [top, sub] = route.path.split('/')
   let page
@@ -152,6 +162,7 @@ export default function App() {
       <Modals />
       <Toasts />
       <BusyOverlay />
+      <SaveWarning />
       <UpdateBanner />
       <CrashNotice />
     </div>

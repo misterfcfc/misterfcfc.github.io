@@ -23,6 +23,7 @@ function openDB() {
       req.onblocked = () => done(null)
     } catch { done(null) }
   })
+  dbPromise.then((db) => { if (!db) dbPromise = null })
   return dbPromise
 }
 
@@ -45,27 +46,39 @@ export async function idbSet(key, value) {
   const db = await openDB()
   if (!db) { mem.set(key, value); return false }
   return new Promise((resolve) => {
+    let tx, done = false
+    const finish = (ok) => {
+      if (done) return
+      done = true; clearTimeout(timer)
+      if (ok) mem.delete(key); else mem.set(key, value)
+      resolve(ok)
+    }
+    // Algunos navegadores dejan IndexedDB bloqueado: abortar y avisar, no quedarse guardando indefinidamente.
+    const timer = setTimeout(() => { try { tx?.abort() } catch { /* ya cerrada */ } finish(false) }, 15000)
     try {
-      const tx = db.transaction(STORE, 'readwrite')
+      tx = db.transaction(STORE, 'readwrite')
       tx.objectStore(STORE).put(value, key)
-      tx.oncomplete = () => { mem.delete(key); resolve(true) }
-      tx.onerror = () => { mem.set(key, value); resolve(false) }
-      tx.onabort = () => { mem.set(key, value); resolve(false) }
-    } catch { mem.set(key, value); resolve(false) }
+      tx.oncomplete = () => finish(true)
+      tx.onerror = () => finish(false)
+      tx.onabort = () => finish(false)
+    } catch { finish(false) }
   })
 }
 
 export async function idbDel(key) {
-  mem.delete(key)
   const db = await openDB()
-  if (!db) return
+  if (!db) return false
   return new Promise((resolve) => {
+    let tx, done = false
+    const finish = (ok) => { if (done) return; done = true; clearTimeout(timer); if (ok) mem.delete(key); resolve(ok) }
+    const timer = setTimeout(() => { try { tx?.abort() } catch {} finish(false) }, 15000)
     try {
-      const tx = db.transaction(STORE, 'readwrite')
+      tx = db.transaction(STORE, 'readwrite')
       tx.objectStore(STORE).delete(key)
-      tx.oncomplete = () => resolve()
-      tx.onerror = () => resolve()
-    } catch { resolve() }
+      tx.oncomplete = () => finish(true)
+      tx.onerror = () => finish(false)
+      tx.onabort = () => finish(false)
+    } catch { finish(false) }
   })
 }
 

@@ -32,7 +32,7 @@ export default function UpdateBanner() {
   if (!next || live || busy || later) return null
   const update = async () => {
     setSaving(true)
-    try { await saveNow?.() } catch { /* se recarga igual: la partida ya estaba guardada */ }
+    try { if (saveNow && !(await saveNow())) { setSaving(false); return } } catch { setSaving(false); return }
     // otra dirección (?v=…) para que el navegador no use la copia antigua de su caché
     const u = new URL(location.href)
     u.searchParams.set('v', next.build)

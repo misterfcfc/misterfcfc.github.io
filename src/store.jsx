@@ -9,6 +9,7 @@ import { removeItem, setItem, getItem } from './lib/storage'
 import { logEvent } from './lib/diag'
 import { onGameIssue } from './game/issues'
 import { idbGet, idbSet, idbDel, packState, unpackState } from './lib/save'
+import { createSaveQueue } from './lib/saveQueue'
 import { exportSaveBlob, downloadBlob, saveFileName, readSaveFile } from './lib/backup'
 import { onLayerEntry } from './lib/backstack'
 
@@ -100,6 +101,9 @@ export function GameProvider({ children }) {
   const [toasts, setToasts] = useState([])
   const [live, setLive] = useState(null)
   const saveTimer = useRef(null)
+  const [saveProblem, setSaveProblem] = useState(false)
+  const saveQueue = useRef(null)
+  if (!saveQueue.current) saveQueue.current = createSaveQueue(async (snapshot) => snapshot === null ? idbDel(SAVE_KEY) : idbSet(SAVE_KEY, snapshot))
   const stateRef = useRef(state)
 
   useEffect(() => {
@@ -124,56 +128,60 @@ export function GameProvider({ children }) {
   // se volvía una y otra vez al resumen de la temporada anterior
   const saveFail = useRef(false)
   const noteSave = (ok, where) => {
+    setSaveProblem(!ok)
     if (ok) { saveFail.current = false; return }
     try { logEvent('error', `No se ha podido guardar la partida (${where})`) } catch { /* nada */ }
     if (saveFail.current) return
     saveFail.current = true
-    try { toast('No se ha podido guardar la partida en este aparato (puede que le falte espacio). Libera espacio o haz una copia en «Más → Copia de seguridad».', 'error') } catch { /* nada */ }
+    try { toast('No se ha podido guardar. Comprueba el espacio y los permisos del navegador, y haz una copia en Más → Copia de seguridad.', 'error') } catch { /* nada */ }
   }
   const writeSave = useCallback((s) => {
-    try {
-      if (s) { idbSet(SAVE_KEY, packState(s)).then((ok) => { if (ok) askPersistence(); noteSave(ok, 'guardado automático') }) } else idbDel(SAVE_KEY)
-    } catch (e) { console.warn('No se pudo guardar', e); noteSave(false, `guardado automático: ${e?.message || e}`) }
+    let snapshot
+    try { snapshot = s ? structuredClone(packState(s)) : null }
+    catch (e) { console.warn('No se pudo preparar el guardado', e); noteSave(false, `preparar: ${e?.message || e}`); return Promise.resolve(false) }
+    return saveQueue.current(snapshot).then((ok) => {
+      // No borrar la marca hasta que IndexedDB confirme la transacción; el estado puede haber cambiado mientras tanto.
+      if (ok && pendingSave.current === s) pendingSave.current = undefined
+      if (ok && s) askPersistence()
+      noteSave(ok, 'guardado automático')
+      return ok
+    })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  // Guarda ya (y espera a que esté escrito): antes de recargar para pasar a una versión nueva
+  // Se espera a la confirmación real de IndexedDB. Una escritura anterior se termina primero y no pisa esta copia.
   const saveNow = useCallback(async () => {
     clearTimeout(saveTimer.current)
     const pending = pendingSave.current
-    pendingSave.current = undefined
     const s = pending !== undefined ? pending : stateRef.current
     if (pending === undefined && !s) return true
-    try {
-      if (s) { const ok = await idbSet(SAVE_KEY, packState(s)); noteSave(ok, 'guardar ya'); return ok }
-      await idbDel(SAVE_KEY)
-      return true
-    } catch (e) { console.warn('No se pudo guardar', e); noteSave(false, `guardar ya: ${e?.message || e}`); return false }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+    const ok = await writeSave(s)
+    // Si falla, conservar el estado pendiente para volver a intentarlo, nunca darlo por guardado.
+    if (!ok && pendingSave.current === undefined) pendingSave.current = stateRef.current || s
+    return ok
+  }, [writeSave])
   const persist = useCallback((s, delay = 2500) => {
     clearTimeout(saveTimer.current)
     pendingSave.current = s
-    // guardar cuando el navegador esté libre (empaquetar el mundo completo lleva unos cientos de ms; en un móvil modesto,
-    // más de un segundo con la pantalla parada): además se espera a que el jugador deje de tocar la pantalla o de
-    // desplazarse 1,5 s (como mucho 20 s), para que esa pausa no le pille a mitad de un toque
-    const run = () => { if (pendingSave.current === s) { pendingSave.current = undefined; writeSave(s) } }
     const t0 = Date.now()
     const arm = (ms) => {
       saveTimer.current = setTimeout(() => {
         if (pendingSave.current !== s) return
         if (Date.now() - lastInput.t < 1500 && Date.now() - t0 < 20000) { arm(700); return }
+        const run = () => {
+          if (pendingSave.current !== s) return
+          writeSave(s).then((ok) => { if (!ok && pendingSave.current === s) arm(5000) })
+        }
         if (typeof window !== 'undefined' && window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 4000 })
         else run()
       }, ms)
     }
     arm(delay)
   }, [writeSave])
-  // Si la pestaña se oculta o se cierra con un guardado pendiente, se escribe en el acto
+  // Protección adicional al salir; los puntos críticos ya se confirman antes de devolver el control al usuario.
   useEffect(() => {
     const flush = () => {
       if (pendingSave.current === undefined) return
       clearTimeout(saveTimer.current)
-      const s = pendingSave.current
-      pendingSave.current = undefined
-      writeSave(s)
+      writeSave(pendingSave.current)
     }
     const onVis = () => { if (document.visibilityState === 'hidden') flush() }
     document.addEventListener('visibilitychange', onVis)
@@ -221,29 +229,27 @@ export function GameProvider({ children }) {
     releaseBasePlayers()
     stateRef.current = s
     setState({ ...s })
-    persist(s, 2500) // un poco después: así no coinciden en memoria la creación del mundo y el primer guardado
+    persist(s)
+    setBusy('Guardando tu nueva partida…')
+    await saveNow()
     setBusy(null)
     navigate('inicio')
-  }, [navigate, persist])
+  }, [navigate, persist, saveNow])
 
-  const deleteCareer = useCallback(() => {
-    if (basePlayersReleased()) {
-      // la pantalla de nueva partida necesita la base de jugadores, que se soltó al empezar: se borra la partida y se
-      // recarga la página (se espera a que el borrado esté escrito para que no vuelva a cargarse la partida)
-      setBusy('Preparando una partida nueva…')
-      clearTimeout(saveTimer.current)
-      pendingSave.current = undefined
-      stateRef.current = null
-      idbDel(SAVE_KEY).finally(() => { window.location.hash = '#/nueva'; window.location.reload() })
-      return
-    }
-    setState(null)
+  const deleteCareer = useCallback(async () => {
+    setBusy('Borrando la partida…')
+    clearTimeout(saveTimer.current)
+    const ok = await writeSave(null)
+    if (!ok) { setBusy(null); toast('No se ha podido borrar la partida. Vuelve a intentarlo.', 'error'); return }
+    pendingSave.current = undefined
     stateRef.current = null
-    persist(null, 10)
+    if (basePlayersReleased()) { window.location.hash = '#/nueva'; window.location.reload(); return }
+    setState(null)
     setLive(null)
     setModal(null)
+    setBusy(null)
     navigate('nueva')
-  }, [navigate, persist])
+  }, [navigate, toast, writeSave])
 
   // Copia de seguridad: descarga la partida en un archivo .mfc / carga una partida desde un archivo
   const exportCareer = useCallback(async () => {
@@ -274,7 +280,9 @@ export function GameProvider({ children }) {
       setState({ ...s })
       setLive(null)
       setModal(null)
-      await idbSet(SAVE_KEY, packState(s))
+      pendingSave.current = s
+      const saved = await saveNow()
+      if (!saved) throw new Error('el navegador no ha podido guardar la copia importada; no cierres la página')
       releaseBasePlayers()
       navigate('inicio')
       toast(`Partida cargada: ${s.clubs[s.clubId]?.name || ''} · ${s.date.split('-').reverse().join('/')}`, 'success')
@@ -283,7 +291,7 @@ export function GameProvider({ children }) {
       toast(`No se ha podido cargar la partida: ${e?.message || e}`, 'error')
       return false
     } finally { setBusy(null) }
-  }, [navigate, toast])
+  }, [navigate, toast, saveNow])
 
   const toggleTheme = useCallback(() => {
     const next = theme === 'dark' ? 'light' : 'dark'
@@ -293,10 +301,12 @@ export function GameProvider({ children }) {
   }, [theme])
 
   // ───── Flujo de partido ─────
+  const progressLock = useRef(false)
   const continueGame = useCallback(async () => {
     let st = stateRef.current
-    if (!st || busy) return
+    if (!st || busy || progressLock.current) return
     if (st.seasonOver) { navigate('temporada'); return }
+    progressLock.current = true
     try {
       // tu próximo partido con la fecha ya pasada sin jugar (antes «Continuar» no hacía nada): se pasa a hoy o al primer
       // día libre y se juega con normalidad
@@ -317,26 +327,31 @@ export function GameProvider({ children }) {
       logEvent('error', `Continuar: ${e?.message || e}`, errInfo(e))
       toast('Algo ha fallado al simular los días. Vuelve a pulsar «Continuar».', 'error')
     } finally {
+      if (pendingSave.current !== undefined) { setBusy('Guardando el progreso…'); await saveNow() }
       setBusy(null)
+      progressLock.current = false
     }
     st = stateRef.current
     if (!st) return
     if (st.seasonOver) { navigate('temporada'); return }
     const f = nextUserFixture(st)
     if (f && f.date === st.date) setModal({ type: 'prematch', fixtureId: f.id })
-  }, [actSync, navigate, busy, toast])
+  }, [actSync, navigate, busy, toast, saveNow])
 
   // Plan B si el partido no se puede jugar con el motor completo (un caso raro): se simula de forma sencilla y la partida
   // sigue (antes «Jugar» no hacía nada y no había manera de pasar de ese partido)
-  const playFallback = useCallback((fixtureId, e) => {
+  const playFallback = useCallback(async (fixtureId, e) => {
     logEvent('error', `Jugar el partido: ${e?.message || e}`, errInfo(e))
     try { actSync((s) => playUserDay(s, fixtureId, undefined, {})) } catch (e2) { logEvent('error', `Plan B del partido: ${e2?.message || e2}`, errInfo(e2)) }
+    if (pendingSave.current !== undefined) { setBusy('Guardando el resultado…'); await saveNow() }
     const f = stateRef.current?.fixtures.find((x) => x.id === fixtureId)
     if (f?.r) { toast('El partido se ha simulado de forma rápida.', 'warn'); setModal({ type: 'report', fixtureId, fresh: true }) }
     else if (stateRef.current?.seasonOver) navigate('temporada')
-  }, [actSync, navigate, toast])
+  }, [actSync, navigate, toast, saveNow])
 
-  const kickOff = useCallback((mode) => {
+  const kickOff = useCallback(async (mode) => {
+    if (progressLock.current) return
+    progressLock.current = true
     let fid = null
     try {
       const changes = actSync((s) => fixLineup(s))
@@ -355,6 +370,8 @@ export function GameProvider({ children }) {
         const res = matchResult(m)
         res.attendance = m.attendance
         actSync((s) => playUserDay(s, f.id, res, others))
+        setBusy('Guardando el resultado…')
+        await saveNow()
         setModal({ type: 'report', fixtureId: f.id, fresh: true })
         return
       }
@@ -362,25 +379,30 @@ export function GameProvider({ children }) {
       navigate('partido')
     } catch (e) {
       setModal(null)
-      if (fid != null) playFallback(fid, e)
+      if (fid != null) await playFallback(fid, e)
       else { logEvent('error', `Jugar el partido: ${e?.message || e}`, errInfo(e)); toast('No se ha podido empezar el partido. Vuelve a intentarlo.', 'error') }
-    }
-  }, [actSync, navigate, toast, playFallback])
+    } finally { setBusy(null); progressLock.current = false }
+  }, [actSync, navigate, toast, playFallback, saveNow])
 
-  const finishLive = useCallback(() => {
-    if (!live) return
+  const finishLive = useCallback(async () => {
+    if (!live || progressLock.current) return
+    progressLock.current = true
     const { m, others, fixtureId } = live
     try {
       if (!m.finished) { m.sides[m.userSide].auto = true; simulateToEnd(m) }
       const res = matchResult(m)
       res.attendance = m.attendance
       actSync((s) => playUserDay(s, fixtureId, res, others))
+      setBusy('Guardando el resultado…')
+      await saveNow()
     } catch (e) {
       setLive(null)
       navigate('inicio')
-      playFallback(fixtureId, e)
+      await playFallback(fixtureId, e)
+      setBusy(null); progressLock.current = false
       return
     }
+    setBusy(null); progressLock.current = false
     setLive(null)
     const st = stateRef.current
     const f = st.fixtures.find((x) => x.id === fixtureId)
@@ -389,7 +411,7 @@ export function GameProvider({ children }) {
     // al cerrarlo, si la temporada ha terminado, se pasa al resumen de la temporada)
     if (f?.r) setModal({ type: 'report', fixtureId, fresh: true })
     else if (st.seasonOver) navigate('temporada')
-  }, [live, actSync, navigate, playFallback])
+  }, [live, actSync, navigate, playFallback, saveNow])
 
   // Pasar a la temporada siguiente: tiene que funcionar SIEMPRE. Antes se guarda la partida tal cual está (punto de vuelta
   // seguro); si aun así algo fallara, se vuelve a esa partida guardada y se intenta otra vez
@@ -404,7 +426,7 @@ export function GameProvider({ children }) {
     const restorePoint = async () => { const s = await loadSave(); return s?.seasonOver && s.seasonYear === year ? s : null }
     try {
       // si quedaba algo por guardar (p. ej. el club elegido), se guarda ya: es el punto de vuelta si algo fallara
-      if (pendingSave.current !== undefined) await saveNow()
+      if (pendingSave.current !== undefined && !(await saveNow())) { toast('No se ha podido guardar antes del cambio de temporada. Reinténtalo o haz una copia de seguridad.', 'error'); return }
       await later(() => actSync((s) => startNextSeason(s)), 60)
       ok = !!stateRef.current && !stateRef.current.seasonOver
     } catch (e) {
@@ -450,7 +472,7 @@ export function GameProvider({ children }) {
   }, [state])
 
   const value = {
-    state, loaded, busy, act, actSync, startCareer, deleteCareer, route, navigate, theme, toggleTheme,
+    state, loaded, busy, saveProblem, act, actSync, startCareer, deleteCareer, route, navigate, theme, toggleTheme,
     modal, setModal, openPlayer: (pid) => setModal({ type: 'player', pid }), toast, toasts,
     continueGame, kickOff, live, setLive, finishLive, derived, nextSeason, saveNow, exportCareer, importCareer,
   }
