@@ -63,8 +63,10 @@ export function cupShare(fromEnd, champion) {
 }
 // Supercopa del país: por jugarla, por llegar a la final (si es a cuatro) y por ganarla
 const SUPER_SHARE = { part: 0.03, final: 0.02, title: 0.04 }
+// Se aplica igual a copas nacionales, supercopas y todos los torneos internacionales.
+export const CUP_MULTIPLIER = 4
 
-// Competiciones continentales y mundiales (dinero del juego, la mitad de los premios reales de UEFA, CONMEBOL…):
+// Competiciones continentales y mundiales: cuantías base del juego, aumentadas por COPA_MULTIPLIER al pagarlas:
 // q = eliminado en las rondas previas, lp = fase de grupos o fase liga, win/draw = por partido de esa fase,
 // part = por participar (las que son solo eliminatorias), ko = por llegar a cada ronda, title = por ser campeón
 const KO = (r16, qf, sf, f, po = 0) => ({ 'Play-off': po, 'Octavos de final': r16, 'Cuartos de final': qf, Semifinales: sf, Final: f })
@@ -186,7 +188,7 @@ export function seasonPrizes(st, detailFor = null, objectiveCheck = null) {
           // la copa de la liga (Carabao Cup) reparte bastante menos que la copa
           if (comp.kind === 'cup') v = S * cupShare(fromEnd, champ) * (comp.lc ? 0.4 : 1)
           else v = S * (SUPER_SHARE.part + (fromEnd === 0 || champ ? SUPER_SHARE.final : 0) + (champ ? SUPER_SHARE.title : 0))
-          add(id, v, comp, reachedText(comp, e, champ))
+          add(id, v * CUP_MULTIPLIER, comp, reachedText(comp, e, champ))
         }
       } else if (comp.kind === 'cont' || comp.kind === 'intl') {
         const P = CONT_PRIZE[comp.id] || CONT_PRIZE[comp.family]
@@ -198,7 +200,7 @@ export function seasonPrizes(st, detailFor = null, objectiveCheck = null) {
           v += e.w * (P.win || 0) + e.d * (P.draw || 0)
           if (P.ko) for (const name of e.ko) v += P.ko[name] || 0
           if (champ) v += P.title || 0
-          add(id, v, comp, e.main || P.part ? reachedText(comp, e, champ) : 'rondas previas')
+          add(id, v * CUP_MULTIPLIER, comp, e.main || P.part ? reachedText(comp, e, champ) : 'rondas previas')
         }
       }
     } catch (err) {

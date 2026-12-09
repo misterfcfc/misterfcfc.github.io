@@ -1740,7 +1740,7 @@ function aiOffersForUser(st) {
     if (!chance(pChance)) continue
     if (st.offersIn.some((o) => o.pid === p.id && o.status === 'pending')) continue
     let buyers = Object.values(st.clubs).filter((c) => c.id !== st.clubId && c.league && !c.reserve && allowedFor(c, p) && c.transferBudget >= p.value * 0.7 && ratingValue(st, c.id) - 4 <= p.ovr && ratingValue(st, c.id) + 10 >= p.ovr)
-    if (boost) { const up = buyers.filter((c) => (LEAGUE_BY_ID[c.league]?.tier || 9) < myTier); if (up.length) buyers = up }
+    if (boost) buyers = buyers.filter((c) => (LEAGUE_BY_ID[c.league]?.tier || 9) < myTier && ratingValue(st, c.id) >= ratingValue(st, st.clubId))
     if (!buyers.length) continue
     const b = weightedPick(buyers, (c) => (c.country === userClub(st).country ? 2 : 1) * c.rep * natWeight(c, p))
     const cap = p.value + 10e6 // como en las ventas: nunca más de 10 millones por encima de su valor
@@ -2545,7 +2545,7 @@ function newTalentNews(st, born) {
 // Descensos: las figuras del equipo que baja tienen muchas papeletas para irse este verano a un club de más
 // categoría (cuanto mejor y más joven, más probable). Se decide al empezar la temporada y se ejecuta en el mercado
 // de verano; los de tu club reciben muchas más ofertas
-function relegationExodus(st, moves) {
+export function relegationExodus(st, moves) {
   const y = st.seasonYear + 1
   const list = []
   const avg = new Map()
@@ -2563,14 +2563,20 @@ function relegationExodus(st, moves) {
     const A = LEAGUE_BY_ID[m.from], B = LEAGUE_BY_ID[m.to]
     if (!A || !B || B.tier <= A.tier) continue
     const c = st.clubs[m.club]
-    if (!c || c.guest || isReserveClub(c)) continue
+    if (!c || c.guest || isReserveClub(c) || rand() >= 0.65) continue
     const lvl = leagueAvg(m.to)
-    squadOf(st, c.id).sort((a, b) => b.ovr - a.ovr).slice(0, 6).forEach((p, rank) => {
+    let selected = 0
+    // Como máximo dos figuras elegidas por descenso; nunca más que las que permitan conservar 18 jugadores.
+    const squad = squadOf(st, c.id).slice().sort((a, b) => b.ovr - a.ovr)
+    const limit = Math.min(2, Math.max(0, squad.length - 18))
+    squad.slice(0, 6).forEach((p, rank) => {
+      if (selected >= limit) return
       const gap = p.ovr - lvl
       if (gap < 2) return
       const pr = Math.min(0.88, [0.8, 0.7, 0.6, 0.5, 0.4, 0.3][rank] * (p.age >= 32 ? 0.45 : p.age >= 30 ? 0.75 : 1) * (gap >= 6 ? 1.1 : gap >= 3 ? 1 : 0.75))
+      if (rand() >= pr * 0.55) return
+      selected++
       if (c.id === st.clubId) { list.push({ pid: p.id, from: c.id, user: 1, p: Math.round(pr * 100) / 100 }); return }
-      if (rand() >= pr) return
       // casi todos se marchan en las primeras semanas del verano
       list.push({ pid: p.id, from: c.id, at: addDays(from, Math.floor(Math.pow(rand(), 1.6) * 55)) })
     })
@@ -2600,7 +2606,7 @@ function exodusBuyer(st, p, e, clubs) {
     if ((LEAGUE_BY_ID[c.league]?.tier || 9) >= tierNow) continue // a un club de más categoría
     if (squadSize(st, c.id) >= 30) continue
     const rv = exodusRating(st, c)
-    if (rv < p.ovr - 7 || rv > p.ovr + 5) continue
+    if (rv < p.ovr - 7 || rv > p.ovr + 5 || rv < exodusRating(st, home)) continue
     const geo = c.country === home.country ? 3 : COUNTRIES[c.country]?.conf === conf ? 1 : 0.25
     cands.push([c, geo * (1 + Math.max(0, 6 - Math.abs(rv - p.ovr))) * natWeight(c, p)])
   }
@@ -2616,6 +2622,7 @@ function exodusDay(st) {
   for (const e of ex.list) {
     const p = st.players[e.pid]
     if (!p || p.club !== e.from) continue
+    if (!e.user && squadSize(st, e.from) <= 18) continue
     if (e.user || e.at > st.date) { keep.push(e); continue }
     clubs = clubs || Object.values(st.clubs).filter((c) => c.league && c.id !== st.clubId && !c.guest && !isReserveClub(c))
     const buyer = exodusBuyer(st, p, e, clubs)
