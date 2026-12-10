@@ -11,5 +11,6 @@
  "rise": 5.0,
  "whistle": 8.0,
  "loopStart": 0.3,
- "loopEnd": 32.3
+ "loopEnd": 32.3,
+ "refstart": 0.88
 }

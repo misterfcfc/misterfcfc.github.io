@@ -119,6 +119,7 @@ export default function LiveMatch() {
 
   // eventos nuevos de cada minuto → cola de jugadas y comentarios
   const processFresh = useCallback((fresh) => {
+    if (fresh.some((e) => e.type === 'kickoff')) crowd.kickoff()
     if (anim) {
       for (const e of fresh) {
         if (isBigChance(e)) { queue.current.push({ kind: 'chance', ev: e, id: e.id }); if (e.type === 'goal') hidden.current[e.side]++ }

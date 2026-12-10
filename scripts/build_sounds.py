@@ -134,7 +134,7 @@ def main():
     for name, t0, t1 in [("ooh1", 37.5, 43.0), ("ooh2", 45.0, 49.5), ("ooh3", 0.0, 6.5)]:
         write(name, norm_peak(fade(cut(miss, sr, t0, t1), sr, 0.03, 1.4), -2.0), sr, meta)
 
-    # Pitidos del árbitro: dos al descanso y tres al final (costumbre, no regla obligatoria).
+    # Pitidos del árbitro: uno al inicio, dos al descanso y tres al final (costumbre, no regla obligatoria).
     ref, rsr = load("referee")
     applause, apsr = load("applause")
     from scipy.signal import resample_poly
@@ -159,6 +159,7 @@ def main():
             pos = int(i * 0.78 * sr)
             out[pos:pos + len(ref)] += ref
         return out
+    write("refstart", whistles(1), sr, meta)
     half = whistles(2)
     end = whistles(3)
     write("refhalf", half, sr, meta)

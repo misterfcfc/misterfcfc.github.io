@@ -22,12 +22,13 @@ import ooh2Url from '../assets/sound/ooh2.mp3'
 import ooh3Url from '../assets/sound/ooh3.mp3'
 import riseUrl from '../assets/sound/rise.mp3'
 import whistleUrl from '../assets/sound/whistle.mp3'
+import refstartUrl from '../assets/sound/refstart.mp3'
 import refhalfUrl from '../assets/sound/refhalf.mp3'
 import refendUrl from '../assets/sound/refend.mp3'
 import endwinUrl from '../assets/sound/endwin.mp3'
 import META from '../assets/sound/sounds.json'
 
-const URLS = { amb: ambUrl, goal1: goal1Url, goal2: goal2Url, ooh1: ooh1Url, ooh2: ooh2Url, ooh3: ooh3Url, rise: riseUrl, whistle: whistleUrl, refhalf: refhalfUrl, refend: refendUrl, endwin: endwinUrl }
+const URLS = { amb: ambUrl, goal1: goal1Url, goal2: goal2Url, ooh1: ooh1Url, ooh2: ooh2Url, ooh3: ooh3Url, rise: riseUrl, whistle: whistleUrl, refstart: refstartUrl, refhalf: refhalfUrl, refend: refendUrl, endwin: endwinUrl }
 const AMB = 0.8        // ambiente durante el juego
 const AMB_HALF = 0.3   // descanso: murmullo
 const AMB_DUCK = 0.3   // por debajo de la celebración de un gol
@@ -42,9 +43,11 @@ let mode = 'webaudio'  // 'element' si no hay Web Audio o no decodifica los MP3
 let enabled = true     // sonido activado por el usuario
 let held = false       // partido en pausa: el audio queda suspendido
 let live = false       // hay un partido en directo abierto
+let matchEpoch = 0     // invalida sonidos pendientes al cerrar el partido
 let level = AMB        // nivel del ambiente según la fase (al que se vuelve tras un gol)
 let loading = null, loadErr = 0
 const buf = {}
+const bufLoads = {}
 
 // registro de reacciones (lo leen las pruebas automáticas)
 export const crowdLog = []
@@ -139,7 +142,11 @@ function decode(ab) {
 function load() {
   if (mode === 'element') return Promise.resolve()
   if (loading || !ac()) return loading || Promise.resolve()
-  loading = Promise.all(Object.entries(URLS).map(([k, u]) => bytes(u).then(decode).then((b) => { buf[k] = b }).catch(() => { loadErr++ })))
+  loading = Promise.all(Object.entries(URLS).map(([k, u]) => {
+    const task = bytes(u).then(decode).then((b) => { buf[k] = b }).catch(() => { loadErr++ })
+    bufLoads[k] = task
+    return task
+  }))
     .then(() => { if (!buf.amb) switchToElements(); notify() })
   return loading
 }
@@ -300,6 +307,7 @@ export const crowd = {
   // al salir del directo: todo fuera y el audio en reposo (ahorra batería)
   stop() {
     live = false
+    matchEpoch++
     if (mode === 'element') {
       stopCur()
       if (EL.amb) { EL.amb.pause(); EL.amb = null }
@@ -337,6 +345,19 @@ export const crowd = {
       else ctx.resume().then(notify, () => {})
     }
     notify()
+  },
+  // Un único pitido del árbitro al saque inicial; nunca se recupera tarde al reactivar el sonido.
+  kickoff() {
+    if (!live || !enabled || held) return
+    const epoch = matchEpoch, at = Date.now()
+    const sound = () => {
+      if (!live || !enabled || held || epoch !== matchEpoch || Date.now() - at > 1500) return
+      if (mode !== 'element' && (!ctx || ctx.state !== 'running' || !buf.refstart)) return
+      log('ref-start', null)
+      play('refstart', 0.9, 0.1)
+    }
+    if (mode === 'element' || buf.refstart) sound()
+    else { load(); (bufLoads.refstart || Promise.resolve()).then(sound) }
   },
   // fase del partido: 'play' (en juego) · 'half' (descanso)
   phase(p) {
