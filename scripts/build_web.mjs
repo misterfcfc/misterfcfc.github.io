@@ -8,6 +8,7 @@
 import { execSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import crypto from 'node:crypto'
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const build = process.env.MFC_BUILD || new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '-')
@@ -28,7 +29,9 @@ const desc = 'Mánager de fútbol con 193 ligas reales de todo el mundo, copas, 
 // debajo de la hora y iOS desenfoca la parte de arriba sin remedio; sin la etiqueta, la página empieza bajo la hora y la
 // franja #mfc-edge le da el color del juego, sin desenfoque. iOS guarda la etiqueta al añadir el icono a la pantalla de
 // inicio: para las instalaciones antiguas, index.css baja el contenido por debajo de la franja desenfocada (--top-inset).
+const worldHash = crypto.createHash('sha256').update(fs.readFileSync(path.join(out, 'data/world.bin'))).digest('hex').slice(0, 16)
 const head = [
+  `<link rel="preload" href="data/world.bin?v=${worldHash}" as="fetch" crossorigin="anonymous" />`,
   `<meta name="description" content="${desc}" />`,
   '<link rel="manifest" href="manifest.webmanifest" />',
   '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />',

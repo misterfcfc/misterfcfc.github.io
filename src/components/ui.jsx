@@ -1,3 +1,4 @@
+import { useAssetRevision } from '../lib/assetLoading'
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useBackLayer } from '../lib/backstack'
@@ -84,6 +85,7 @@ function crestTone(id) {
   return cx(TONE_DARK.has(k) && 'crest-dk', TONE_LIGHT.has(k) && 'crest-lt') || null
 }
 export function Crest({ id, className = 'w-8 h-8', title }) {
+  useAssetRevision()
   const ntf = NT_FLAG[id]
   if (ntf && FLAGS[ntf]) return (
     <span className={cx('inline-flex items-center justify-center shrink-0', className)} title={title}>

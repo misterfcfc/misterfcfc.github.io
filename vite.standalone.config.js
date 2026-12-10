@@ -74,11 +74,24 @@ async function get(url) {
   }
   throw new Error('no se han podido descargar los datos del juego (' + ((err && err.message) || err) + '). Revisa la conexión y recarga')
 }
-const res = await get(${JSON.stringify(FILES[key] + '?v=' + dataMark(key))})
-${gz ? `let txt = new TextDecoder().decode(gunzipSync(new Uint8Array(await res.arrayBuffer())))
+${gz ? `const res = await get(${JSON.stringify(FILES[key] + '?v=' + dataMark(key))})
+const bytes = new Uint8Array(await res.arrayBuffer())
+let txt
+// Descompresión nativa fuera del hilo principal cuando existe; fflate mantiene Safari antiguo y otros navegadores.
+try {
+  if (typeof DecompressionStream === 'undefined') throw new Error('sin descompresión nativa')
+  txt = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+} catch (e) { txt = new TextDecoder().decode(gunzipSync(bytes)) }
 const data = JSON.parse(txt)
 txt = null
-${ROWS}` : 'const data = await res.json()'}
+${ROWS}` : `// Los escudos/logos son visuales: no bloquean la portada ni la selección de carrera.
+const data = {}
+const ready = get(${JSON.stringify(FILES[key] + '?v=' + dataMark(key))}).then(r => r.json()).then(loaded => {
+  Object.assign(data, loaded)
+  globalThis.__mfcAssetRevision = (globalThis.__mfcAssetRevision || 0) + 1
+  try { window.dispatchEvent(new Event('mfc-assets-ready')) } catch (e) { /* nada */ }
+}).catch(e => { console.warn('No se han podido cargar las imágenes del juego', e) })
+;(globalThis.__mfcAssetPromises = globalThis.__mfcAssetPromises || []).push(ready)`}
 export default data
 `
       }

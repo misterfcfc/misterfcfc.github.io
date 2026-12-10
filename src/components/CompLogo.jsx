@@ -1,3 +1,4 @@
+import { useAssetRevision } from '../lib/assetLoading'
 // Logo real de una competición (ligas de cada categoría, copas, supercopas, continentales y de selecciones), sacado por
 // scripts/fetch_comp_logos.py. En modo oscuro usa la versión para fondo oscuro si la hay; si el logo tiene partes negras
 // y no la hay, va sobre una ficha blanca; los logos casi blancos van sobre una ficha oscura. Sin logo real (copas y
@@ -15,6 +16,7 @@ import { Flag, TrophyIcon, cx } from './ui'
 export const hasLogo = (k) => !!(k && LOGOS.l?.[k])
 
 export function CompLogo({ k, comp, className = 'w-8 h-8', title }) {
+  useAssetRevision()
   const { theme } = useGame()
   const key = k || compKey(comp)
   const dark = theme !== 'light'

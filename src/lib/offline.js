@@ -37,7 +37,7 @@ export function startOffline() {
   const data = (globalThis.__mfcFiles || []).slice()
   if (!data.length) return
   setTimeout(() => {
-    sw.ready.then((reg) => {
+    Promise.allSettled(globalThis.__mfcAssetPromises || []).then(() => sw.ready).then((reg) => {
       const w = sw.controller || reg.active
       if (w) w.postMessage({ type: 'mfc-ready', build: BUILD, page, data })
     }).catch(() => {})
