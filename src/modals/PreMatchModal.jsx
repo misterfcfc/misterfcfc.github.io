@@ -31,9 +31,9 @@ export default function PreMatchModal({ fixtureId, onClose }) {
     <Modal onClose={onClose} maxWidth="max-w-2xl">
       <ModalHeader onClose={onClose} sub={`${compName(state, f.comp)} · ${fmtDateWeek(f.date)} · ${f.neutral ? 'Campo neutral' : state.clubs[f.h].stadium}`}>Previa · {roundLabel(state, f)}</ModalHeader>
       <div className="p-5">
-        <div className="flex items-center justify-center gap-4 sm:gap-8">
+        <div className="fixture-grid">
           {[f.h, f.a].map((id, i) => (
-            <div key={id} className={cx('flex-1 flex flex-col items-center gap-1.5', i === 0 ? 'order-1' : 'order-3')}>
+            <div key={id} className={cx('fixture-team', i === 0 ? 'fixture-home' : 'fixture-away')}>
               <Crest id={id} className="w-16 h-16" />
               <div className="font-heading text-lg font-bold text-text-primary text-center leading-tight">{state.clubs[id].name}</div>
               <div className="inline-flex items-center gap-2" data-testid="prematch-xi-rating"><span className="text-[11px] font-bold tracking-wide text-text-secondary">MEDIA XI</span><RatingBadge value={Math.round(teamStrength(state, id))} size="sm" /></div>
@@ -41,7 +41,7 @@ export default function PreMatchModal({ fixtureId, onClose }) {
               <FormChips form={rowOf(id)?.form || []} size="sm" />
             </div>
           ))}
-          <div className="order-2 flex flex-col items-center gap-1"><CompBadge small compId={f.comp} /><span className="font-heading text-2xl font-bold text-text-muted">VS</span></div>
+          <div className="fixture-versus flex flex-col items-center gap-1"><CompBadge small compId={f.comp} /><span className="font-heading text-2xl font-bold text-text-muted">VS</span></div>
         </div>
         {agg && <div className="text-center text-xs text-text-secondary mt-3">Ida: {state.clubs[f.a].name} {agg[1]}-{agg[0]} {state.clubs[f.h].name}. Si el global acaba empatado habrá prórroga y penaltis.</div>}
         {!agg && f.ko && !f.leg && <div className="text-center text-xs text-text-secondary mt-3">{f.ko === 'pk' ? 'Partido único: si hay empate, penaltis directamente (sin prórroga).' : 'Partido único: si hay empate, prórroga y penaltis.'}</div>}

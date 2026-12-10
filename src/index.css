@@ -19,6 +19,17 @@
   -webkit-touch-callout: default;
 }
 
+/* Las dos columnas comparten filas: un nombre largo no desplaza la media ni la forma de ese equipo. */
+.fixture-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-rows: repeat(5, auto); column-gap: 0.5rem; row-gap: 0.5rem; }
+.fixture-team { display: grid; grid-row: 1 / span 5; grid-template-rows: subgrid; justify-items: center; align-items: center; min-width: 0; }
+.fixture-home { grid-column: 1; }
+.fixture-away { grid-column: 3; }
+.fixture-versus { grid-column: 2; grid-row: 1 / span 5; align-self: start; }
+@supports not (grid-template-rows: subgrid) {
+  .fixture-team { grid-template-rows: auto minmax(3em, auto) auto auto auto; row-gap: 0.5rem; }
+}
+@media (min-width: 768px) { .fixture-grid { column-gap: 2rem; } }
+
 @custom-variant light (&:where(.light, .light *));
 
 /* ───────────── Identidad visual «Pizarra»: verde pizarra + acento lima ───────────── */

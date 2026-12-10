@@ -43,18 +43,18 @@ export function InboxList({ limit = 8, onOpen }) {
   )
 }
 
-function HeroTeam({ clubId, row }) {
+function HeroTeam({ clubId, row, home }) {
   const { state, setModal } = useGame()
   const c = state.clubs[clubId]
   const isUser = clubId === state.clubId
   const foreign = c.league !== state.clubs[state.clubId].league
   return (
-    <button type="button" onClick={() => setModal({ type: 'club', clubId })} className="flex flex-col items-center gap-2 min-w-0 group">
+    <button type="button" onClick={() => setModal({ type: 'club', clubId })} className={cx('fixture-team group', home ? 'fixture-home' : 'fixture-away')}>
       <Crest id={clubId} className="w-16 h-16 md:w-24 md:h-24 group-hover:scale-105 transition-transform drop-shadow-[0_10px_18px_rgba(0,0,0,0.35)]" />
       <span className="font-heading text-[17px] md:text-2xl font-bold tracking-tight text-text-primary text-center leading-tight">{c.name}</span>
       <span className="inline-flex items-center gap-2" data-testid="match-xi-rating"><span className="text-[11px] font-bold tracking-wide text-text-secondary">MEDIA XI</span><RatingBadge value={Math.round(teamStrength(state, clubId))} size="sm" /></span>
-      {(row?.pj > 0 || isUser) && <span className="text-xs text-text-secondary text-center">{row?.pj > 0 ? `${row.pos}.º${foreign ? ` en ${compName(state, c.league, true)}` : ''} · ${row.pts} pts` : ''}{isUser && <span className="ml-1.5 text-accent font-bold">{row?.pj > 0 ? '· ' : ''}Tu equipo</span>}</span>}
-      {row && row.pj > 0 && <FormChips form={row.form} size="sm" />}
+      <span className="text-xs text-text-secondary text-center">{row?.pj > 0 ? `${row.pos}.º${foreign ? ` en ${compName(state, c.league, true)}` : ''} · ${row.pts} pts` : ''}{isUser && <span className="ml-1.5 text-accent font-bold">{row?.pj > 0 ? '· ' : ''}Tu equipo</span>}</span>
+      {row && row.pj > 0 ? <FormChips form={row.form} size="sm" /> : <span aria-hidden="true" />}
     </button>
   )
 }
@@ -105,9 +105,9 @@ function MatchHero({ f }) {
           <div className="flex items-center gap-2 min-w-0"><CompBadge compId={f.comp} /><span className="text-xs font-bold text-text-primary truncate">{roundLabel(state, f)}</span></div>
           <div className="text-xs text-text-secondary">{capitalize(fmtWeekday(f.date, false))}, {fmtDateShort(f.date)} · {f.neutral ? 'Campo neutral' : H.stadium}</div>
         </div>
-        <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-start gap-2 md:gap-8">
-          <HeroTeam clubId={f.h} row={rowOf(f.h)} />
-          <div className="flex flex-col items-center gap-3 pt-4 md:pt-7">
+        <div className="mt-6 fixture-grid">
+          <HeroTeam clubId={f.h} row={rowOf(f.h)} home />
+          <div className="fixture-versus flex flex-col items-center gap-3 pt-4 md:pt-7">
             <span className={cx('px-3 h-7 rounded-full text-xs font-bold inline-flex items-center whitespace-nowrap', today ? 'bg-accent text-on-accent' : 'bg-surface-700 text-text-secondary border border-border-default')}>{today ? tr('Hoy') : days === 1 ? tr('Mañana') : `En ${days} días`}</span>
             <span className="font-heading text-3xl md:text-5xl font-bold text-text-faint leading-none">vs</span>
             {agg && <span className="text-[11px] text-text-muted whitespace-nowrap">Ida: {state.clubs[f.a].short} {agg[1]}-{agg[0]} {state.clubs[f.h].short}</span>}
