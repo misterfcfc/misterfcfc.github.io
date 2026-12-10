@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useGame } from '../store'
 import { Modal, ModalHeader, Button, Crest, FormChips, PosBadge, RatingBadge, cx, InfoIcon, PlayIcon, FastIcon } from '../components/ui'
 import { CompBadge } from '../components/widgets'
-import { lineupIssues, previewXG, cpuLineup, attendanceFor, leagueRow, roundLabel, compName, squadOf } from '../game/career'
+import { lineupIssues, previewXG, cpuLineup, attendanceFor, leagueRow, roundLabel, compName, squadOf, teamStrength } from '../game/career'
 import { aggregateBefore } from '../game/world/comps'
 import { FORMATIONS, MENTALITIES, STYLES } from '../game/constants'
 import { fmtDateWeek, fmtInt, injuryLeft } from '../game/utils'
@@ -36,6 +36,7 @@ export default function PreMatchModal({ fixtureId, onClose }) {
             <div key={id} className={cx('flex-1 flex flex-col items-center gap-1.5', i === 0 ? 'order-1' : 'order-3')}>
               <Crest id={id} className="w-16 h-16" />
               <div className="font-heading text-lg font-bold text-text-primary text-center leading-tight">{state.clubs[id].name}</div>
+              <div className="inline-flex items-center gap-2" data-testid="prematch-xi-rating"><span className="text-[11px] font-bold tracking-wide text-text-secondary">MEDIA XI</span><RatingBadge value={Math.round(teamStrength(state, id))} size="sm" /></div>
               <div className="text-[11px] text-text-muted">{rowOf(id)?.pj > 0 ? `${rowOf(id).pos}.º${state.clubs[id].league !== club.league ? ' en ' + compName(state, state.clubs[id].league, true) : ''} · ${rowOf(id).pts} pts` : rowOf(id) ? 'Sin partidos de liga' : 'Club invitado'}</div>
               <FormChips form={rowOf(id)?.form || []} size="sm" />
             </div>

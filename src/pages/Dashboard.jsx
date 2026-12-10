@@ -2,7 +2,7 @@ import { tr } from '../lib/interfaceTranslations'
 import { RedCards, RedCardDetails, expulsions } from '../components/RedCards'
 import { useMemo } from 'react'
 import { useGame } from '../store'
-import { Card, CardLink, Crest, Button, cx, Chip, PitchIcon, SearchIcon, Empty, ChevronRight, FormChips, PosBadge } from '../components/ui'
+import { Card, CardLink, Crest, Button, cx, Chip, PitchIcon, SearchIcon, Empty, ChevronRight, FormChips, PosBadge, RatingBadge } from '../components/ui'
 import { CompBadge, StandingRow, StandingHead, FixtureLine, ZoneLegend, scoreNote } from '../components/widgets'
 import { clubFixtures, teamStrength, objectiveInfo, roundLabel, compName, compLeaders, userLeague, leagueRow, squadOf } from '../game/career'
 import { aggregateBefore } from '../game/world/comps'
@@ -52,7 +52,8 @@ function HeroTeam({ clubId, row }) {
     <button type="button" onClick={() => setModal({ type: 'club', clubId })} className="flex flex-col items-center gap-2 min-w-0 group">
       <Crest id={clubId} className="w-16 h-16 md:w-24 md:h-24 group-hover:scale-105 transition-transform drop-shadow-[0_10px_18px_rgba(0,0,0,0.35)]" />
       <span className="font-heading text-[17px] md:text-2xl font-bold tracking-tight text-text-primary text-center leading-tight">{c.name}</span>
-      <span className="text-xs text-text-secondary">{row && row.pj > 0 ? `${row.pos}.º${foreign ? ` en ${compName(state, c.league, true)}` : ''} · ${row.pts} pts` : `Media del once ${teamStrength(state, clubId).toFixed(0)}`}{isUser && <span className="ml-1.5 text-accent font-bold">· Tu equipo</span>}</span>
+      <span className="inline-flex items-center gap-2" data-testid="match-xi-rating"><span className="text-[11px] font-bold tracking-wide text-text-secondary">MEDIA XI</span><RatingBadge value={Math.round(teamStrength(state, clubId))} size="sm" /></span>
+      {(row?.pj > 0 || isUser) && <span className="text-xs text-text-secondary text-center">{row?.pj > 0 ? `${row.pos}.º${foreign ? ` en ${compName(state, c.league, true)}` : ''} · ${row.pts} pts` : ''}{isUser && <span className="ml-1.5 text-accent font-bold">{row?.pj > 0 ? '· ' : ''}Tu equipo</span>}</span>}
       {row && row.pj > 0 && <FormChips form={row.form} size="sm" />}
     </button>
   )
