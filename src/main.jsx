@@ -8,6 +8,14 @@ import App from './App'
 import ErrorBoundary from './components/ErrorBoundary'
 import { startOffline } from './lib/offline'
 
+// Evita el menú contextual del navegador en la interfaz, sin afectar a campos de texto.
+document.addEventListener('contextmenu', (event) => {
+  const target = event.target
+  if (!(target instanceof Element) || !target.closest('#root, #mfc-layer')) return
+  if (target.closest('input, textarea, [contenteditable]:not([contenteditable="false"])')) return
+  event.preventDefault()
+})
+
 installDiag()
 
 // tras actualizar a una versión nueva se entra con «?v=…» (para saltarse la caché): se quita de la dirección

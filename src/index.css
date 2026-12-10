@@ -5,6 +5,20 @@
 @source not "./data";
 @source "../index.html";
 
+/* El texto y las imágenes de la interfaz no se seleccionan al mantener pulsado en el móvil.
+   Los campos editables conservan selección, copiar y pegar para que se puedan usar con normalidad. */
+#root, #root *, #mfc-layer, #mfc-layer * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+#root input, #root textarea, #root [contenteditable]:not([contenteditable="false"]),
+#mfc-layer input, #mfc-layer textarea, #mfc-layer [contenteditable]:not([contenteditable="false"]) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
 @custom-variant light (&:where(.light, .light *));
 
 /* ───────────── Identidad visual «Pizarra»: verde pizarra + acento lima ───────────── */
