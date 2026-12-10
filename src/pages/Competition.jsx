@@ -1,3 +1,4 @@
+import { tr, countryName, tierName } from '../lib/interfaceTranslations'
 import { countryOrder } from '../game/world/leagueOrder'
 import { RedCardDetails } from '../components/RedCards'
 import { useMemo, useState } from 'react'
@@ -37,27 +38,27 @@ function CompPicker({ value, onChange }) {
     const flagOf = (code) => <Flag code={COUNTRIES[code]?.flag} className="w-5 h-3.5" />
     // cada competición con su logo real (CompLogo)
     const logo = (id) => <CompLogo comp={state.comps[id]} className="w-6 h-6" />
-    const out = mine.map((id) => ({ value: id, label: compName(state, id), group: 'Tus competiciones', icon: logo(id) }))
+    const out = mine.map((id) => ({ value: id, label: compName(state, id), group: tr('Tus competiciones'), icon: logo(id) }))
     // tu país, justo después (todas sus categorías, la copa y la supercopa)
-    for (const L of (LEAGUES_BY_COUNTRY[me.country] || []).filter((L) => state.comps[L.id] && !mine.includes(L.id))) out.push({ value: L.id, label: L.name, group: COUNTRIES[me.country].name, groupIcon: flagOf(me.country), icon: logo(L.id) })
-    for (const id of cupsOf(me.country).filter((id) => !mine.includes(id))) out.push({ value: id, label: state.comps[id].name, group: COUNTRIES[me.country].name, groupIcon: flagOf(me.country), icon: logo(id) })
-    for (const id of CONT_ORDER.filter((id) => state.comps[id] && !mine.includes(id))) out.push({ value: id, label: state.comps[id].name, group: 'Competiciones continentales', icon: logo(id) })
-    for (const id of intl.filter((id) => !mine.includes(id))) out.push({ value: id, label: state.comps[id].name, group: 'Mundial de Clubes y supercopas', icon: logo(id) })
-    for (const id of ntComps(state)) out.push({ value: id, label: state.comps[id].name, group: 'Selecciones', icon: logo(id) })
+    for (const L of (LEAGUES_BY_COUNTRY[me.country] || []).filter((L) => state.comps[L.id] && !mine.includes(L.id))) out.push({ value: L.id, label: L.name, group: countryName(COUNTRIES[me.country]), groupIcon: flagOf(me.country), icon: logo(L.id) })
+    for (const id of cupsOf(me.country).filter((id) => !mine.includes(id))) out.push({ value: id, label: state.comps[id].name, group: countryName(COUNTRIES[me.country]), groupIcon: flagOf(me.country), icon: logo(id) })
+    for (const id of CONT_ORDER.filter((id) => state.comps[id] && !mine.includes(id))) out.push({ value: id, label: state.comps[id].name, group: tr('Competiciones continentales'), icon: logo(id) })
+    for (const id of intl.filter((id) => !mine.includes(id))) out.push({ value: id, label: state.comps[id].name, group: tr('Mundial de Clubes y supercopas'), icon: logo(id) })
+    for (const id of ntComps(state)) out.push({ value: id, label: state.comps[id].name, group: tr('Selecciones'), icon: logo(id) })
     for (const cf of CONF_ORDER) {
       const codes = Object.entries(COUNTRIES).filter(([code, c]) => code !== me.country && c.conf === cf && LEAGUES_BY_COUNTRY[code]?.some((L) => state.comps[L.id])).map(([code]) => code)
       const cs = countryOrder(codes, me.country, cf === 'UEFA' ? ranking : [], COUNTRIES)
       for (const code of cs) {
         const c = COUNTRIES[code]
-        for (const L of LEAGUES_BY_COUNTRY[code].filter((L) => state.comps[L.id] && !mine.includes(L.id))) out.push({ value: L.id, label: L.name, sub: CONFEDERATIONS[cf], group: c.name, groupIcon: flagOf(code), icon: logo(L.id) })
-        for (const id of cupsOf(code).filter((id) => !mine.includes(id))) out.push({ value: id, label: state.comps[id].name, sub: CONFEDERATIONS[cf], group: c.name, groupIcon: flagOf(code), icon: logo(id) })
+        for (const L of LEAGUES_BY_COUNTRY[code].filter((L) => state.comps[L.id] && !mine.includes(L.id))) out.push({ value: L.id, label: L.name, sub: tr(CONFEDERATIONS[cf]), group: countryName(c), groupIcon: flagOf(code), icon: logo(L.id) })
+        for (const id of cupsOf(code).filter((id) => !mine.includes(id))) out.push({ value: id, label: state.comps[id].name, sub: tr(CONFEDERATIONS[cf]), group: countryName(c), groupIcon: flagOf(code), icon: logo(id) })
       }
     }
     return out
   }, [state])
   return (
     <Picker value={value} onChange={onChange} options={options} label="Elegir competición" title="Competición" search
-      prefix={<span className="text-[11px] font-semibold text-text-muted whitespace-nowrap mr-0.5">Competición</span>}
+      prefix={<span className="text-[11px] font-semibold text-text-muted whitespace-nowrap mr-0.5">{tr('Competición')}</span>}
       className="rounded-[20px] border border-border-strong bg-surface-800 pl-3 pr-3 min-h-10 py-1 max-w-full" valueClassName="text-sm font-semibold leading-tight text-text-primary max-w-[52vw] sm:max-w-xs" testId="comp-picker" />
   )
 }
@@ -75,15 +76,15 @@ function TableView({ rows, zones, title, sub, compact }) {
       <table className="w-full">
         <thead className="border-b border-border-default">
           <tr className="text-[11px] font-semibold text-text-muted">
-            <th className="pl-3 pr-1.5 sm:pl-4 sm:pr-2 py-2.5 text-left w-10">#</th><th className="px-1.5 sm:px-2 py-2.5 text-left w-full">Equipo</th>
-            <th className="px-1.5 sm:px-2 py-2.5 text-center">PJ</th><th className="px-1.5 sm:px-2 py-2.5 text-center">Pts</th>
-            <th className="px-1.5 sm:px-2 py-2.5 text-center">G</th><th className="px-1.5 sm:px-2 py-2.5 text-center">E</th><th className="px-1.5 sm:px-2 py-2.5 text-center">P</th>
-            {!compact && <><th className="px-2 py-2.5 text-center hidden sm:table-cell">GF</th><th className="px-2 py-2.5 text-center hidden sm:table-cell">GC</th></>}
-            <th className="px-1.5 sm:px-2 py-2.5 text-center">DG</th>{!compact && <th className="px-2 py-2.5 text-left hidden md:table-cell pr-4">Forma</th>}
+            <th className="pl-3 pr-1.5 sm:pl-4 sm:pr-2 py-2.5 text-left w-10">#</th><th className="px-1.5 sm:px-2 py-2.5 text-left w-full">{tr('Equipo')}</th>
+            <th className="px-1.5 sm:px-2 py-2.5 text-center">{tr('PJ')}</th><th className="px-1.5 sm:px-2 py-2.5 text-center">Pts</th>
+            <th className="px-1.5 sm:px-2 py-2.5 text-center">{tr('G')}</th><th className="px-1.5 sm:px-2 py-2.5 text-center">{tr('E')}</th><th className="px-1.5 sm:px-2 py-2.5 text-center">{tr('P')}</th>
+            {!compact && <><th className="px-2 py-2.5 text-center hidden sm:table-cell">{tr('GF')}</th><th className="px-2 py-2.5 text-center hidden sm:table-cell">{tr('GC')}</th></>}
+            <th className="px-1.5 sm:px-2 py-2.5 text-center">{tr('DG')}</th>{!compact && <th className="px-2 py-2.5 text-left hidden md:table-cell pr-4">{tr('Forma')}</th>}
           </tr>
         </thead>
         <tbody>
-          {!rows.length && <p className="px-4 py-4 text-sm text-text-muted">No hay campeones disponibles en este periodo.</p>}
+          {!rows.length && <p className="px-4 py-4 text-sm text-text-muted">{tr('No hay campeones disponibles en este periodo.')}</p>}
       {rows.map((r) => {
             const z = zoneForRow(state, zones, r, rows)
             const st = z && ZONE_STYLE[z.kind]
@@ -93,7 +94,7 @@ function TableView({ rows, zones, title, sub, compact }) {
                 <td className="pl-3 pr-1.5 sm:pl-4 sm:pr-2 py-2">
                   <span title={z?.label} className={cx('w-7 h-7 rounded-full text-xs font-heading font-bold inline-flex items-center justify-center', st ? cx('ring-1 ring-inset', st.ring) : 'text-text-muted')}>{r.pos}</span>
                 </td>
-                <td className="px-1.5 sm:px-2 py-2 w-full max-w-0"><div className="flex items-center gap-2 sm:gap-2.5 min-w-0"><Crest id={r.id} className="w-6 h-6" /><span className={cx('text-sm truncate', isUser ? 'font-bold text-text-primary' : 'text-text-body')}>{state.clubs[r.id]?.name}</span>{state.clubs[r.id]?.reserve && <span className="shrink-0 text-[9px] sm:text-[10px] font-semibold text-text-faint border border-border-strong rounded-full px-1 sm:px-1.5" title="Equipo filial: no puede ascender a la categoría de su primer equipo ni por encima">Filial</span>}{r.carry ? <span className="shrink-0 text-[10px] text-text-faint" title="Puntos arrastrados de la fase anterior">({r.carry})</span> : null}</div></td>
+                <td className="px-1.5 sm:px-2 py-2 w-full max-w-0"><div className="flex items-center gap-2 sm:gap-2.5 min-w-0"><Crest id={r.id} className="w-6 h-6" /><span className={cx('text-sm truncate', isUser ? 'font-bold text-text-primary' : 'text-text-body')}>{state.clubs[r.id]?.name}</span>{state.clubs[r.id]?.reserve && <span className="shrink-0 text-[9px] sm:text-[10px] font-semibold text-text-faint border border-border-strong rounded-full px-1 sm:px-1.5" title={tr('Equipo filial: no puede ascender a la categoría de su primer equipo ni por encima')}>{tr('Filial')}</span>}{r.carry ? <span className="shrink-0 text-[10px] text-text-faint" title={tr('Puntos arrastrados de la fase anterior')}>({r.carry})</span> : null}</div></td>
                 <td className="px-1.5 sm:px-2 py-2 text-center text-sm tabular-nums text-text-body">{r.pj}</td>
                 <td className="px-1.5 sm:px-2 py-2 text-center"><span className={cx('font-heading text-base font-bold tabular-nums', isUser ? 'text-accent' : 'text-text-primary')}>{r.pts}</span></td>
                 <td className="px-1.5 sm:px-2 py-2 text-center text-sm tabular-nums text-text-muted">{r.g}</td>
@@ -125,7 +126,7 @@ function TieCard({ tie }) {
     if (f) setModal({ type: 'report', fixtureId: f.id })
   }
   const Team = ({ id, score }) => {
-    if (id == null) return <div className="flex items-center gap-2 h-7 text-xs text-text-faint">Por decidir</div>
+    if (id == null) return <div className="flex items-center gap-2 h-7 text-xs text-text-faint">{tr('Por decidir')}</div>
     const won = tie.w === id
     return (
       <div className={cx('flex items-center gap-2 h-7', tie.w != null && !won && 'opacity-50')}>
@@ -139,11 +140,11 @@ function TieCard({ tie }) {
     <button type="button" onClick={open} data-tie={tie.id} className="w-full text-left rounded-2xl border border-border-default bg-surface-900/40 px-3 py-2 hover:border-border-strong">
       <Team id={tie.a} score={agg ? agg[0] : null} />
       <Team id={tie.b} score={agg ? agg[1] : null} />
-      {tie.bye ? <div className="text-[10px] text-text-faint mt-0.5">Pase directo</div> : (
+      {tie.bye ? <div className="text-[10px] text-text-faint mt-0.5">{tr('Pase directo')}</div> : (
         <div className="text-[10px] text-text-muted mt-0.5 flex flex-wrap gap-x-2">
           {fs.map((f) => <span key={f.id}>{f.leg ? (f.leg === 1 ? 'Ida' : 'Vuelta') : 'Partido único'}: {f.r ? `${state.clubs[f.h]?.short} ${f.r.hs}-${f.r.as} ${state.clubs[f.a]?.short}` : fmtDateShort(f.date)}</span>)}
           {last?.r?.pens && <span className="text-accent-gold">Penaltis {last.r.pens[0]}-{last.r.pens[1]}</span>}
-          {last?.r?.et && !last.r.pens && <span>Prórroga</span>}
+          {last?.r?.et && !last.r.pens && <span>{tr('Prórroga')}</span>}
         </div>
       )}
     </button>
@@ -190,7 +191,7 @@ function Pills({ views, value, onChange }) {
       {views.map((v) => (
         <button key={v.id} type="button" role="tab" aria-selected={value === v.id} onClick={() => onChange(v.id)}
           className={cx('h-8 px-3.5 rounded-full text-[13px] font-semibold border transition-colors', value === v.id ? 'bg-text-primary text-surface-900 border-text-primary' : 'bg-surface-800 border-border-default text-text-secondary hover:text-text-primary')}>
-          {v.label}{v.live && <span className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-accent align-middle" />}
+          {tr(v.label)}{v.live && <span className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full bg-accent align-middle" />}
         </button>
       ))}
     </div>
@@ -205,7 +206,7 @@ function StagedView({ views, compId }) {
   return (
     <div key={compId}>
       <Pills views={views} value={cur} onChange={setSel} />
-      {v ? v.render() : <Empty>Sin datos todavía.</Empty>}
+      {v ? v.render() : <Empty>{tr('Sin datos todavía.')}</Empty>}
     </div>
   )
 }
@@ -229,7 +230,7 @@ function GroupGrid({ comp, sIdx, zones, title }) {
       {many && (
         <div className="flex flex-wrap items-center gap-2">
           <Picker value={sel} onChange={(v) => setSel(Number(v))} label="Elegir grupo" title="Grupo"
-            options={[...s.groups.map((g, gi) => ({ value: gi, label: g.name, sub: gi === mine ? 'Tu grupo' : null })), { value: -1, label: `Todos los grupos (${s.groups.length})` }]}
+            options={[...s.groups.map((g, gi) => ({ value: gi, label: g.name, sub: gi === mine ? tr('Tu grupo') : null })), { value: -1, label: `Todos los grupos (${s.groups.length})` }]}
             prefix={<span className="text-[11px] font-semibold text-text-muted mr-0.5">Grupo</span>}
             className="rounded-[20px] border border-border-strong bg-surface-800 pl-3 pr-3 min-h-10 py-1 max-w-full" valueClassName="text-sm font-semibold leading-tight text-text-primary max-w-[56vw] sm:max-w-xs" />
           {sel >= 0 && (
@@ -479,7 +480,7 @@ function Results({ compId }) {
   const [gSel, setGSel] = useState(myG >= 0 ? myG : 0)
   const allG = many && !(gSel >= 0 && gSel < nG)
   const gDraw = useGradual(allG ? nG : 0, `${compId}:${i}:${gSel}`, 3, 3)
-  if (!round) return <Empty>No hay partidos programados todavía.</Empty>
+  if (!round) return <Empty>{tr('No hay partidos programados todavía.')}</Empty>
   const label = (r) => {
     const f = r.fs[0]
     if (f.round != null) return roundLabel(state, f)
@@ -495,7 +496,7 @@ function Results({ compId }) {
       {many && (
         <div className="flex flex-wrap items-center gap-2 mb-3">
           <Picker value={g1} onChange={(v) => setGSel(Number(v))} label="Elegir grupo" title="Grupo"
-            options={[...stg.groups.map((g, gi) => ({ value: gi, label: g.name, sub: gi === myG ? 'Tu grupo' : null })), { value: -1, label: `Todos los grupos (${nG})` }]}
+            options={[...stg.groups.map((g, gi) => ({ value: gi, label: g.name, sub: gi === myG ? tr('Tu grupo') : null })), { value: -1, label: `Todos los grupos (${nG})` }]}
             prefix={<span className="text-[11px] font-semibold text-text-muted mr-0.5">Grupo</span>}
             className="rounded-[20px] border border-border-strong bg-surface-800 pl-3 pr-3 min-h-10 py-1 max-w-full" valueClassName="text-sm font-semibold leading-tight text-text-primary max-w-[56vw] sm:max-w-xs" />
           {g1 >= 0 && (
@@ -544,7 +545,7 @@ function ScorerList({ compId, kind, title }) {
   const list = compLeaders(state, compId, kind, 10)
   return (
     <Card title={title} flush>
-      {list.length === 0 ? <Empty>Sin goles todavía.</Empty> : (
+      {list.length === 0 ? <Empty>{tr('Sin goles todavía.')}</Empty> : (
         <ol className="divide-y divide-border-default">
           {list.map((r, i) => (
             <li key={r.p.id}>
@@ -567,7 +568,7 @@ function LeaderCard({ title, list, value, sub, unit }) {
   const { state, openPlayer } = useGame()
   return (
     <Card title={title} flush>
-      {list.length === 0 ? <Empty>Sin datos todavía.</Empty> : (
+      {list.length === 0 ? <Empty>{tr('Sin datos todavía.')}</Empty> : (
         <ol className="divide-y divide-border-default">
           {list.map((p, i) => (
             <li key={p.id}>
@@ -593,9 +594,9 @@ function Stats({ compId }) {
     <div className="space-y-5">
       {!own && <p className="text-sm text-text-secondary">Las notas, porterías y tarjetas se registran con el motor de partido completo, que se usa en tu liga. Aquí tienes los datos de {compName(state, userLeague(state))}.</p>}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-        <LeaderCard title="Porteros menos goleados" list={leaders(state, 'zamora', 10)} value={(p) => (p.stats.ga / p.stats.apps).toFixed(2).replace('.', ',')} sub={(p) => `${p.stats.ga} gol${p.stats.ga === 1 ? '' : 'es'} en ${p.stats.apps} PJ · ${p.stats.cs} ${p.stats.cs === 1 ? 'portería a cero' : 'porterías a cero'}`} />
-        <LeaderCard title="Mejor nota media" list={leaders(state, 'rating', 10)} value={(p) => avgRating(p).toFixed(2).replace('.', ',')} sub={(p) => `${p.stats.rN} partidos · ${p.stats.motm} MVP`} />
-        <LeaderCard title="Tarjetas" list={leaders(state, 'cards', 10)} value={(p) => `${p.stats.yel}·${p.stats.red}`} sub={() => 'Amarillas · rojas'} />
+        <LeaderCard title={tr('Porteros menos goleados')} list={leaders(state, 'zamora', 10)} value={(p) => (p.stats.ga / p.stats.apps).toFixed(2).replace('.', ',')} sub={(p) => `${p.stats.ga} gol${p.stats.ga === 1 ? '' : 'es'} en ${p.stats.apps} PJ · ${p.stats.cs} ${p.stats.cs === 1 ? 'portería a cero' : 'porterías a cero'}`} />
+        <LeaderCard title={tr('Mejor nota media')} list={leaders(state, 'rating', 10)} value={(p) => avgRating(p).toFixed(2).replace('.', ',')} sub={(p) => `${p.stats.rN} partidos · ${p.stats.motm} MVP`} />
+        <LeaderCard title={tr('Tarjetas')} list={leaders(state, 'cards', 10)} value={(p) => `${p.stats.yel}·${p.stats.red}`} sub={() => tr('Amarillas · rojas')} />
       </div>
     </div>
   )
@@ -649,18 +650,18 @@ function World({ open }) {
     <div className="space-y-6">
       {nts.length > 0 && (
         <section data-testid="mundo-selecciones">
-          <h3 className="font-heading text-lg font-bold text-text-primary mb-3">Selecciones</h3>
+          <h3 className="font-heading text-lg font-bold text-text-primary mb-3">{tr('Selecciones')}</h3>
           <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">{nts.map((id) => card(id, state.comps[id].conf === 'FIFA' ? 'FIFA' : CONFEDERATIONS[state.comps[id].conf] || state.comps[id].conf))}</div>
         </section>
       )}
       {intl.length > 0 && (
         <section data-testid="mundo-clubes">
-          <h3 className="font-heading text-lg font-bold text-text-primary mb-3">Mundial de Clubes y supercopas internacionales</h3>
+          <h3 className="font-heading text-lg font-bold text-text-primary mb-3">{tr('Mundial de Clubes y supercopas internacionales')}</h3>
           <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">{intl.map((id) => card(id, state.comps[id].conf === 'FIFA' ? 'FIFA' : CONFEDERATIONS[state.comps[id].conf]))}</div>
         </section>
       )}
       <section>
-        <h3 className="font-heading text-lg font-bold text-text-primary mb-3">Competiciones continentales</h3>
+        <h3 className="font-heading text-lg font-bold text-text-primary mb-3">{tr('Competiciones continentales')}</h3>
         <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3">
           {CONT_ORDER.filter((id) => state.comps[id]).map((id) => {
             const c = state.comps[id]
@@ -724,19 +725,19 @@ function Coefficients() {
   const my = state.clubs[state.clubId].country
   return (
     <div className="space-y-3">
-      <p className="px-1 text-[12px] text-text-muted leading-relaxed">Puntos de las cinco últimas temporadas. Al lado, los puestos que ha subido (+1, +2…) o bajado (-1, -2…) desde que empezó la temporada.</p>
+      <p className="px-1 text-[12px] text-text-muted leading-relaxed">{tr('Puntos de las cinco últimas temporadas. Al lado, los puestos que ha subido (+1, +2…) o bajado (-1, -2…) desde que empezó la temporada.')}</p>
       <div className="rounded-3xl border border-border-default bg-surface-800 overflow-hidden">
         <table className="w-full" data-testid="coeficientes">
           <thead className="border-b border-border-default">
             <tr className="text-[11px] font-semibold text-text-muted">
               <th className="pl-4 pr-2 py-2.5 text-left w-10">#</th>
-              <th className="px-2 py-2.5 text-left">País</th>
+              <th className="px-2 py-2.5 text-left">{tr('País')}</th>
               <th className="px-2 py-2.5 text-right">Total</th>
-              <th className="pl-1 pr-4 py-2.5 w-12"><span className="sr-only">Puestos</span></th>
+              <th className="pl-1 pr-4 py-2.5 w-12"><span className="sr-only">{tr('Puestos')}</span></th>
             </tr>
           </thead>
           <tbody>
-            {!rows.length && <p className="px-4 py-4 text-sm text-text-muted">No hay campeones disponibles en este periodo.</p>}
+            {!rows.length && <p className="px-4 py-4 text-sm text-text-muted">{tr('No hay campeones disponibles en este periodo.')}</p>}
       {rows.map((r) => {
               const c = COUNTRIES[r.code]
               return (
@@ -765,18 +766,18 @@ function ChampionsHistory({ compId }) {
   return (
     <section className="rounded-3xl border border-border-default bg-surface-800 overflow-hidden" data-testid="historial-campeones">
       <div className="px-4 py-4 border-b border-border-default">
-        <h2 className="font-heading font-bold text-lg text-text-primary">Últimos campeones</h2>
+        <h2 className="font-heading font-bold text-lg text-text-primary">{tr('Últimos campeones')}</h2>
         <p className="text-xs text-text-muted mt-1">{isNationalFinal ? 'Ediciones con campeón conocido en los últimos 10 años naturales.' : 'Las últimas 10 temporadas finalizadas. El historial se actualiza con tu partida.'}</p>
       </div>
-      {!rows.length && <p className="px-4 py-4 text-sm text-text-muted">No hay campeones disponibles en este periodo.</p>}
+      {!rows.length && <p className="px-4 py-4 text-sm text-text-muted">{tr('No hay campeones disponibles en este periodo.')}</p>}
       {rows.map((r) => <div key={r.year} className="flex items-start gap-3 px-4 py-3 border-b border-border-default last:border-b-0" data-testid="campeon-temporada">
         <span className="w-20 shrink-0 text-sm font-semibold text-text-secondary tabular-nums">{r.season}</span>
         <div className="min-w-0 flex-1">
           {r.ids.length ? r.ids.map((id) => <div key={id} className="flex items-center gap-2 py-0.5 min-w-0">
             <Crest id={id} className="w-6 h-6" />
             {state.clubs[id] ? <button type="button" onClick={() => setModal({ type: 'club', clubId: id })} className="text-left text-sm font-semibold text-text-primary break-words">{state.clubs[id].name}</button>
-              : <span className="text-sm text-text-muted">Equipo no disponible</span>}
-          </div>) : <span className="text-sm text-text-muted">Sin datos o sin edición</span>}
+              : <span className="text-sm text-text-muted">{tr('Equipo no disponible')}</span>}
+          </div>) : <span className="text-sm text-text-muted">{tr('Sin datos o sin edición')}</span>}
           {r.source && <span className="block text-[10px] text-text-faint mt-0.5">{r.source === 'real' ? 'Historial real' : 'En tu partida'}</span>}
         </div>
       </div>)}
@@ -794,26 +795,26 @@ export default function Competition({ tab }) {
   const worldTabs = tab === 'mundo' || tab === 'coeficientes'
   return (
     <div className="max-w-7xl mx-auto px-4 pb-8">
-      <PageTitle sub={worldTabs ? `Temporada ${seasonLabel(state.seasonYear)}` : `${L ? `${COUNTRIES[L.country].name} · ${L.tier === 1 ? 'Primera división' : `${L.tier}.ª categoría`}` : CONT[compId] ? CONFEDERATIONS[CONT[compId].conf] : comp?.country ? `${COUNTRIES[comp.country]?.name || ''} · ${comp.kind === 'cup' ? 'Copa' : 'Supercopa'}` : comp?.conf === 'FIFA' ? 'FIFA' : comp?.conf ? (comp.kind === 'nt' ? `Selecciones · ${CONFEDERATIONS[comp.conf] || comp.conf}` : CONFEDERATIONS[comp.conf]) : ''} · Temporada ${seasonLabel(state.seasonYear)}`}
+      <PageTitle sub={worldTabs ? `${tr('Temporada')} ${seasonLabel(state.seasonYear)}` : `${L ? `${countryName(COUNTRIES[L.country])} · ${tierName(L.tier)}` : CONT[compId] ? CONFEDERATIONS[CONT[compId].conf] : comp?.country ? `${COUNTRIES[comp.country]?.name || ''} · ${comp.kind === 'cup' ? 'Copa' : 'Supercopa'}` : comp?.conf === 'FIFA' ? 'FIFA' : comp?.conf ? (comp.kind === 'nt' ? `Selecciones · ${CONFEDERATIONS[comp.conf] || comp.conf}` : CONFEDERATIONS[comp.conf]) : ''} · ${tr('Temporada')} ${seasonLabel(state.seasonYear)}`}
         right={!worldTabs && <CompPicker value={compId} onChange={(c) => go(tab === 'estadisticas' ? 'clasificacion' : tab, c)} />}>
         <span className="inline-flex items-center gap-3">
           {worldTabs || !comp
             ? <span className="w-10 h-10 rounded-2xl bg-accent/12 text-accent inline-flex items-center justify-center shrink-0"><TrophyIcon className="w-5 h-5" /></span>
             : <CompLogo comp={comp} className="w-11 h-11" title={comp.name} />}
-          {tab === 'mundo' ? 'Todas las competiciones' : tab === 'coeficientes' ? 'Ranking de coeficientes UEFA' : comp?.name}
+          {tab === 'mundo' ? tr('Todas las competiciones') : tab === 'coeficientes' ? tr('Ranking de coeficientes UEFA') : comp?.name}
         </span>
       </PageTitle>
       <Tabs className="mb-5" value={tab} onChange={(t) => go(t)} tabs={[
         { id: 'clasificacion', label: comp?.kind === 'league' ? 'Clasificación' : 'Fases' }, { id: 'resultados', label: 'Jornadas' }, { id: 'goleadores', label: 'Goleadores' }, { id: 'campeones', label: 'Campeones' },
         ...(compId === userLeague(state) ? [{ id: 'estadisticas', label: 'Estadísticas' }] : []), { id: 'mundo', label: 'Mundo' }, { id: 'coeficientes', label: 'Coeficientes' },
-      ]} />
+      ].map(item => ({ ...item, label: tr(item.label) }))} />
       {tab === 'clasificacion' && comp && (comp.kind === 'league' ? <LeagueTables comp={comp} /> : <ContView comp={comp} />)}
       {tab === 'resultados' && comp && <Results key={compId} compId={compId} />}
       {tab === 'campeones' && comp && <ChampionsHistory compId={compId} />}
       {tab === 'goleadores' && comp && (
         <div className="grid lg:grid-cols-2 gap-5">
-          <ScorerList compId={compId} kind="goals" title={`Máximos goleadores · ${comp.short || comp.name}`} />
-          <ScorerList compId={compId} kind="assists" title="Máximos asistentes" />
+          <ScorerList compId={compId} kind="goals" title={`${tr('Máximos goleadores')} · ${comp.short || comp.name}`} />
+          <ScorerList compId={compId} kind="assists" title={tr('Máximos asistentes')} />
         </div>
       )}
       {tab === 'estadisticas' && <Stats compId={compId} />}

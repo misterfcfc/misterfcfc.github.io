@@ -1,3 +1,4 @@
+import { tr } from '../lib/interfaceTranslations'
 import { RedCards, RedCardDetails, expulsions } from '../components/RedCards'
 import { useMemo } from 'react'
 import { useGame } from '../store'
@@ -75,9 +76,9 @@ function ClubStrip() {
   const obj = objectiveInfo(state, c.id)
   return (
     <div className="relative grid grid-cols-2 md:grid-cols-3 border-t border-border-default bg-surface-900/25 divide-x divide-border-default [&>*:nth-child(3)]:col-span-2 md:[&>*:nth-child(3)]:col-span-1 [&>*:nth-child(3)]:border-l-0 [&>*:nth-child(3)]:border-t [&>*:nth-child(3)]:border-border-default md:[&>*:nth-child(3)]:border-l md:[&>*:nth-child(3)]:border-t-0">
-      <HeroStat label="Clasificación" value={row.pj ? `${row.pos}.º` : '—'} sub={`${row.pts} puntos · ${row.pj} jugados`} />
-      <HeroStat label="Objetivo" value={obj.short} sub={obj.label} />
-      <HeroStat label="Presupuesto de fichajes" value={money(c.transferBudget)} sub="Disponible para traspasos" />
+      <HeroStat label={tr('Clasificación')} value={row.pj ? `${row.pos}.º` : '—'} sub={`${row.pts} puntos · ${row.pj} jugados`} />
+      <HeroStat label={tr('Objetivo')} value={obj.short} sub={obj.label} />
+      <HeroStat label={tr('Presupuesto de fichajes')} value={money(c.transferBudget)} sub={tr('Disponible para traspasos')} />
     </div>
   )
 }
@@ -106,16 +107,16 @@ function MatchHero({ f }) {
         <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-start gap-2 md:gap-8">
           <HeroTeam clubId={f.h} row={rowOf(f.h)} />
           <div className="flex flex-col items-center gap-3 pt-4 md:pt-7">
-            <span className={cx('px-3 h-7 rounded-full text-xs font-bold inline-flex items-center whitespace-nowrap', today ? 'bg-accent text-on-accent' : 'bg-surface-700 text-text-secondary border border-border-default')}>{today ? 'Hoy' : days === 1 ? 'Mañana' : `En ${days} días`}</span>
+            <span className={cx('px-3 h-7 rounded-full text-xs font-bold inline-flex items-center whitespace-nowrap', today ? 'bg-accent text-on-accent' : 'bg-surface-700 text-text-secondary border border-border-default')}>{today ? tr('Hoy') : days === 1 ? tr('Mañana') : `En ${days} días`}</span>
             <span className="font-heading text-3xl md:text-5xl font-bold text-text-faint leading-none">vs</span>
             {agg && <span className="text-[11px] text-text-muted whitespace-nowrap">Ida: {state.clubs[f.a].short} {agg[1]}-{agg[0]} {state.clubs[f.h].short}</span>}
           </div>
           <HeroTeam clubId={f.a} row={rowOf(f.a)} />
         </div>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <Button variant="secondary" onClick={() => navigate('alineacion')}><PitchIcon className="w-4 h-4" />Alineación</Button>
-          <Button variant="secondary" onClick={() => setModal({ type: 'club', clubId: userHome ? f.a : f.h })}><SearchIcon className="w-4 h-4" />Estudiar rival</Button>
-          <Button onClick={continueGame} className="!pl-5 !pr-2">{today ? 'Jugar partido' : 'Continuar'}<span className="w-7 h-7 rounded-full bg-black/10 flex items-center justify-center"><ChevronRight className="w-4 h-4" /></span></Button>
+          <Button variant="secondary" onClick={() => navigate('alineacion')}><PitchIcon className="w-4 h-4" />{tr('Alineación')}</Button>
+          <Button variant="secondary" onClick={() => setModal({ type: 'club', clubId: userHome ? f.a : f.h })}><SearchIcon className="w-4 h-4" />{tr('Estudiar rival')}</Button>
+          <Button onClick={continueGame} className="!pl-5 !pr-2">{today ? tr('Jugar partido') : tr('Continuar')}<span className="w-7 h-7 rounded-full bg-black/10 flex items-center justify-center"><ChevronRight className="w-4 h-4" /></span></Button>
         </div>
       </div>
       <ClubStrip />
@@ -128,9 +129,9 @@ function SeasonOverHero() {
   return (
     <section className="relative overflow-hidden rounded-[28px] border border-border-default bg-surface-800">
       <div className="relative px-6 py-10 text-center">
-        <div className="font-heading text-3xl font-bold tracking-tight text-text-primary">Temporada finalizada</div>
+        <div className="font-heading text-3xl font-bold tracking-tight text-text-primary">{tr('Temporada finalizada')}</div>
         <p className="text-sm text-text-muted mt-2">Consulta el resumen y prepara la próxima temporada.</p>
-        <Button className="mt-5" variant="amber" onClick={() => navigate('temporada')}>Ver resumen</Button>
+        <Button className="mt-5" variant="amber" onClick={() => navigate('temporada')}>{tr('Ver resumen')}</Button>
       </div>
       <ClubStrip />
     </section>

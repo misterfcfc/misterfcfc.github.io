@@ -8,8 +8,9 @@ import { simulateToEnd, matchResult } from './game/engine'
 import { removeItem, setItem, getItem } from './lib/storage'
 import { logEvent } from './lib/diag'
 import { onGameIssue } from './game/issues'
-import { idbGet, idbSet, idbDel, packState, unpackState } from './lib/save'
+import { idbGet, idbSet, idbDel, idbReadChecked, packState, unpackState } from './lib/save'
 import { createSaveQueue } from './lib/saveQueue'
+import { selectedSlot, slotKey } from './lib/slots'
 import { pruneSeasonEvents } from './game/randomEvents'
 import { exportSaveBlob, downloadBlob, saveFileName, readSaveFile } from './lib/backup'
 import { onLayerEntry } from './lib/backstack'
@@ -60,10 +61,10 @@ function prepareSave(raw) {
   try { capValues(s) } catch (e) { console.warn('Valores de mercado', e) }
   return s
 }
-async function loadSave() {
+async function loadSave(key = SAVE_KEY) {
   try {
     removeItem('misterfc:career:v1') // partidas antiguas (solo LaLiga): incompatibles
-    const raw = await idbGet(SAVE_KEY)
+    const raw = await idbGet(key)
     if (!raw) return null
     return prepareSave(raw)
   } catch (e) {
@@ -96,6 +97,7 @@ const later = (fn, ms = 30) => new Promise((resolve, reject) => setTimeout(() =>
 export function GameProvider({ children }) {
   const [state, setState] = useState(null)
   const [loaded, setLoaded] = useState(false)
+  const [loadError, setLoadError] = useState(false)
   const [busy, setBusy] = useState(null)
   const [route, setRoute] = useState(readHash)
   const [theme, setTheme] = useState(() => (document.documentElement.classList.contains('light') ? 'light' : 'dark'))
@@ -104,17 +106,24 @@ export function GameProvider({ children }) {
   const [live, setLive] = useState(null)
   const saveTimer = useRef(null)
   const [saveProblem, setSaveProblem] = useState(false)
+  const activeSlot = useRef(selectedSlot()).current
+  const currentKey = slotKey(activeSlot)
   const saveQueue = useRef(null)
-  if (!saveQueue.current) saveQueue.current = createSaveQueue(async (snapshot) => snapshot === null ? idbDel(SAVE_KEY) : idbSet(SAVE_KEY, snapshot))
+  if (!saveQueue.current) saveQueue.current = createSaveQueue(async (snapshot) => snapshot === null ? idbDel(currentKey) : idbSet(currentKey, snapshot))
   const stateRef = useRef(state)
 
   useEffect(() => {
     let alive = true
-    loadSave().then((s) => {
+    idbReadChecked(currentKey).then(({ ok, value }) => {
       if (!alive) return
-      if (s) { stateRef.current = s; setState({ ...s }); releaseBasePlayers() }
+      if (!ok) { setLoadError(true); setLoaded(true); return }
+      try {
+        const s = value ? prepareSave(value) : null
+        if (value && !s) throw new Error('partida incompatible')
+        if (s) { stateRef.current = s; setState({ ...s }); releaseBasePlayers() }
+      } catch (e) { logEvent('error', `No se ha podido abrir la ranura: ${e?.message || e}`, errInfo(e)); setLoadError(true) }
       setLoaded(true)
-    })
+    }).catch(() => { if (alive) { setLoadError(true); setLoaded(true) } })
     return () => { alive = false }
   }, [])
 
@@ -425,7 +434,7 @@ export function GameProvider({ children }) {
     let ok = false
     const year = stateRef.current.seasonYear
     // la partida guardada justo antes de pulsar (si es la misma temporada terminada)
-    const restorePoint = async () => { const s = await loadSave(); return s?.seasonOver && s.seasonYear === year ? s : null }
+    const restorePoint = async () => { const s = await loadSave(currentKey); return s?.seasonOver && s.seasonYear === year ? s : null }
     try {
       // si quedaba algo por guardar (p. ej. el club elegido), se guarda ya: es el punto de vuelta si algo fallara
       if (pendingSave.current !== undefined && !(await saveNow())) { toast('No se ha podido guardar antes del cambio de temporada. Reinténtalo o haz una copia de seguridad.', 'error'); return }
@@ -473,8 +482,14 @@ export function GameProvider({ children }) {
     }
   }, [state])
 
+  const goSlots = async () => {
+    if (busy) return
+    if (stateRef.current && !(await saveNow())) return
+    try { sessionStorage.setItem('misterfc:screen', 'slots') } catch { toast('No se pueden cambiar las ranuras en este navegador.', 'error'); return }
+    window.location.reload()
+  }
   const value = {
-    state, loaded, busy, saveProblem, act, actSync, startCareer, deleteCareer, route, navigate, theme, toggleTheme,
+    activeSlot, goSlots, state, loaded, loadError, busy, saveProblem, act, actSync, startCareer, deleteCareer, route, navigate, theme, toggleTheme,
     modal, setModal, openPlayer: (pid) => setModal({ type: 'player', pid }), toast, toasts,
     continueGame, kickOff, live, setLive, finishLive, derived, nextSeason, saveNow, exportCareer, importCareer,
   }

@@ -1,3 +1,4 @@
+import { tr, countryName, currentLocale, playersButton, maxAgeLabel, playerAge } from '../lib/interfaceTranslations'
 import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { scrollToEl } from '../lib/scroll'
 import { useGame } from '../store'
@@ -14,7 +15,7 @@ function WindowBanner() {
   return w ? (
     <div className="rounded-3xl border border-accent-green/30 bg-accent-green/5 px-5 py-3 text-sm text-text-body flex items-center gap-3"><span className="w-2 h-2 rounded-full bg-accent-green animate-pulse shrink-0" /><span><b className="text-accent-green">{w.label} abierto</b> hasta el {fmtDateLong(w.to)}.</span></div>
   ) : (
-    <div className="rounded-3xl border border-border-default bg-surface-800 px-5 py-3 text-sm text-text-body flex items-center gap-3"><span className="w-2.5 h-2.5 rounded-full bg-text-faint shrink-0" /><span><b className="text-text-primary">Mercado cerrado.</b> {nw ? `Abre el ${fmtDateLong(nw.from)}.` : ''} Puedes negociar: los acuerdos se ejecutarán al abrir la ventana.</span></div>
+    <div className="rounded-3xl border border-border-default bg-surface-800 px-5 py-3 text-sm text-text-body flex items-center gap-3"><span className="w-2.5 h-2.5 rounded-full bg-text-faint shrink-0" /><span><b className="text-text-primary">{tr('Mercado cerrado.')}</b> {nw ? `Abre el ${fmtDateLong(nw.from)}.` : ''} Puedes negociar: los acuerdos se ejecutarán al abrir la ventana.</span></div>
   )
 }
 
@@ -80,16 +81,16 @@ function Market() {
   const appliedBand = OVR_BANDS.find((b) => b.value && b.lo === applied.minOvr && b.hi === applied.maxOvr)
   const chips = [
     applied.q && `«${applied.q}»`,
-    applied.free && FREE_AGENTS,
-    applied.conf && CONFEDERATIONS[applied.conf],
-    applied.country && COUNTRIES[applied.country]?.name,
+    applied.free && tr(FREE_AGENTS),
+    applied.conf && tr(CONFEDERATIONS[applied.conf]),
+    applied.country && countryName(COUNTRIES[applied.country]),
     applied.league && (LEAGUE_BY_ID[applied.league]?.name || applied.league),
     applied.club > 0 && state.clubs[applied.club]?.name,
-    applied.group && GROUPS.find((g) => g.id === applied.group)?.label,
+    applied.group && tr(GROUPS.find((g) => g.id === applied.group)?.label),
     applied.pos,
-    applied.maxAge < 99 && `Hasta ${applied.maxAge} años`,
-    applied.maxPrice > 0 && `Precio ≤ ${money(applied.maxPrice)}`,
-    appliedBand?.label,
+    applied.maxAge < 99 && maxAgeLabel(applied.maxAge),
+    applied.maxPrice > 0 && `${tr('Precio')} ≤ ${money(applied.maxPrice)}`,
+    appliedBand && tr(appliedBand.label),
   ].filter(Boolean)
   const nFree = useMemo(() => Object.values(state.players).filter((p) => !p.club).length, [state])
   const list = res.list
@@ -99,7 +100,7 @@ function Market() {
   const pk = 'rounded-lg bg-surface-800 border border-border-strong text-xs text-text-body px-2.5 py-2 min-w-0 w-full justify-between'
   const flagIcon = (code) => <Flag code={COUNTRIES[code]?.flag} className="w-5 h-3.5" />
   const pickReset = (fn) => (v) => { fn(v); setLimit(50) }
-  const clubOptions = [{ value: 0, label: 'Todos los clubes' }, { value: -1, label: FREE_AGENTS, sub: `${nFree.toLocaleString('es-ES')} jugadores sin club`, icon: <FreeAgentCrest className="w-5 h-5" /> },
+  const clubOptions = [{ value: 0, label: tr('Todos los clubes') }, { value: -1, label: tr(FREE_AGENTS), sub: `${nFree.toLocaleString(currentLocale())} ${tr('jugadores sin club')}`, icon: <FreeAgentCrest className="w-5 h-5" /> },
     ...clubs.map((c) => ({ value: c.id, label: c.name, icon: <Crest id={c.id} className="w-5 h-5" />, group: LEAGUE_BY_ID[league]?.name }))]
   return (
     <div className="space-y-4">
@@ -109,59 +110,59 @@ function Market() {
             <SearchIcon className="w-4 h-4 mt-1 shrink-0 text-accent" />
             <div className="flex-1 min-w-0 flex flex-wrap gap-1.5">
               {chips.length ? chips.map((c) => <span key={c} className="inline-flex items-center h-7 px-2.5 rounded-full bg-accent/12 text-accent text-[12px] font-semibold">{c}</span>)
-                : <span className="text-[13px] text-text-secondary py-1">Todos los jugadores, sin filtros</span>}
+                : <span className="text-[13px] text-text-secondary py-1">{tr('Todos los jugadores, sin filtros')}</span>}
             </div>
-            <Button size="sm" variant="secondary" onClick={editFilters} data-testid="cambiar-filtros">Cambiar filtros</Button>
+            <Button size="sm" variant="secondary" onClick={editFilters} data-testid="cambiar-filtros">{tr('Cambiar filtros')}</Button>
           </div>
         </div>
       )}
       {open && <div ref={panelRef} className="rounded-3xl border border-border-default bg-surface-800 p-3 grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-2 items-center scroll-mt-20">
         <div className="relative col-span-2">
           <SearchIcon className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.currentTarget.blur(); showPlayers() } }} enterKeyHint="search" placeholder="Buscar jugador o club…" aria-label="Buscar jugador o club" className={cx(sel, 'w-full pl-8')} />
+          <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.currentTarget.blur(); showPlayers() } }} enterKeyHint="search" placeholder={tr('Buscar jugador o club…')} aria-label={tr('Buscar jugador o club')} className={cx(sel, 'w-full pl-8')} />
         </div>
-        <Picker label="Confederación" title="Confederación" className={pk} disabled={free} value={conf} onChange={pickReset((v) => { setConf(v); setCountry(''); setLeague(''); setClub(0) })}
-          options={[{ value: '', label: 'Todo el mundo' }, ...Object.entries(CONFEDERATIONS).map(([k, v]) => ({ value: k, label: v }))]} />
-        <Picker label="País" title="País" className={pk} disabled={free} value={country} onChange={pickReset((v) => { setCountry(v); setLeague(''); setClub(0) })}
-          options={[{ value: '', label: 'Todos los países' }, ...countries.map((code) => ({ value: code, label: COUNTRIES[code].name, icon: flagIcon(code) }))]} />
-        <Picker label="Liga" title="Liga" className={pk} disabled={free || !country || !leagues.length} value={league} onChange={pickReset((v) => { setLeague(v); setClub(0) })}
-          options={[{ value: '', label: country && !leagues.length ? 'Sin liga en el juego' : 'Todas las ligas' }, ...leagues.map((L) => ({ value: L.id, label: L.name, icon: flagIcon(country) }))]} />
+        <Picker label={tr('Confederación')} title={tr('Confederación')} className={pk} disabled={free} value={conf} onChange={pickReset((v) => { setConf(v); setCountry(''); setLeague(''); setClub(0) })}
+          options={[{ value: '', label: tr('Todo el mundo') }, ...Object.entries(CONFEDERATIONS).map(([k, v]) => ({ value: k, label: tr(v) }))]} />
+        <Picker label={tr('País')} title={tr('País')} className={pk} disabled={free} value={country} onChange={pickReset((v) => { setCountry(v); setLeague(''); setClub(0) })}
+          options={[{ value: '', label: tr('Todos los países') }, ...countries.map((code) => ({ value: code, label: countryName(COUNTRIES[code]), icon: flagIcon(code) }))]} />
+        <Picker label={tr('Liga')} title={tr('Liga')} className={pk} disabled={free || !country || !leagues.length} value={league} onChange={pickReset((v) => { setLeague(v); setClub(0) })}
+          options={[{ value: '', label: country && !leagues.length ? tr('Sin liga en el juego') : tr('Todas las ligas') }, ...leagues.map((L) => ({ value: L.id, label: L.name, icon: flagIcon(country) }))]} />
         <Picker label="Club" title="Club" className={pk} value={club} onChange={pickReset((v) => setClub(Number(v)))} options={clubOptions} />
-        <Picker label="Línea" title="Línea" className={pk} value={group} onChange={pickReset((v) => { setGroup(v); setPos('') })}
-          options={[{ value: '', label: 'Todas las líneas' }, ...GROUPS.map((g) => ({ value: g.id, label: g.label }))]} />
-        <Picker label="Posición" title="Posición" className={pk} value={pos} onChange={pickReset(setPos)}
-          options={[{ value: '', label: 'Todas las posiciones' }, ...POSITIONS.filter((p) => !group || POS_GROUP[p] === group).map((p) => ({ value: p, label: p, icon: <PosBadge pos={p} size="sm" /> }))]} />
-        <Picker label="Edad" title="Edad" className={pk} value={age} onChange={pickReset((v) => setAge(Number(v)))}
-          options={[99, 30, 27, 25, 23, 21, 19, 17].map((a) => ({ value: a, label: a === 99 ? 'Cualquier edad' : `Hasta ${a} años` }))} />
-        <Picker label="Precio máximo" title="Precio máximo" className={pk} value={maxPrice} onChange={pickReset((v) => setMaxPrice(Number(v)))}
-          options={PRICES.map((v) => ({ value: v, label: v ? `Precio ≤ ${money(v)}` : 'Cualquier precio' }))} />
-        <Picker label="Media" title="Media" className={pk} value={band} onChange={pickReset(setBand)}
-          options={OVR_BANDS.map((b) => ({ value: b.value, label: b.label }))} />
+        <Picker label={tr('Línea')} title={tr('Línea')} className={pk} value={group} onChange={pickReset((v) => { setGroup(v); setPos('') })}
+          options={[{ value: '', label: tr('Todas las líneas') }, ...GROUPS.map((g) => ({ value: g.id, label: tr(g.label) }))]} />
+        <Picker label={tr('Posición')} title={tr('Posición')} className={pk} value={pos} onChange={pickReset(setPos)}
+          options={[{ value: '', label: tr('Todas las posiciones') }, ...POSITIONS.filter((p) => !group || POS_GROUP[p] === group).map((p) => ({ value: p, label: p, icon: <PosBadge pos={p} size="sm" /> }))]} />
+        <Picker label={tr('Edad')} title={tr('Edad')} className={pk} value={age} onChange={pickReset((v) => setAge(Number(v)))}
+          options={[99, 30, 27, 25, 23, 21, 19, 17].map((a) => ({ value: a, label: a === 99 ? tr('Cualquier edad') : maxAgeLabel(a) }))} />
+        <Picker label={tr('Precio máximo')} title={tr('Precio máximo')} className={pk} value={maxPrice} onChange={pickReset((v) => setMaxPrice(Number(v)))}
+          options={PRICES.map((v) => ({ value: v, label: v ? `${tr('Precio')} ≤ ${money(v)}` : tr('Cualquier precio') }))} />
+        <Picker label={tr('Media')} title={tr('Media')} className={pk} value={band} onChange={pickReset(setBand)}
+          options={OVR_BANDS.map((b) => ({ value: b.value, label: tr(b.label) }))} />
         {/* el número de jugadores alarga el botón: en los móviles más estrechos «Limpiar» pasa debajo (nada se sale) */}
         <div className="col-span-2 md:col-span-4 xl:col-span-6 flex flex-wrap items-center gap-2 pt-1">
-          <Button className={cx('flex-1 max-w-full', dirty && 'animate-pulse')} onClick={() => showPlayers()} data-testid="ver-jugadores"><SearchIcon className="w-4 h-4" /><span data-testid="ver-jugadores-n">{draftCount === 0 ? 'Ningún jugador' : draftCount === 1 ? 'Ver 1 jugador' : `Ver ${draftCount.toLocaleString('es-ES')} jugadores`}</span></Button>
-          <Button variant="secondary" className="max-[359px]:flex-1" onClick={() => { setQ(''); setGroup(''); setPos(''); setConf(''); setCountry(''); setLeague(''); setClub(0); setAge(99); setMaxPrice(0); setBand('') }}>Limpiar</Button>
+          <Button className={cx('flex-1 max-w-full', dirty && 'animate-pulse')} onClick={() => showPlayers()} data-testid="ver-jugadores"><SearchIcon className="w-4 h-4" /><span data-testid="ver-jugadores-n">{playersButton(draftCount)}</span></Button>
+          <Button variant="secondary" className="max-[359px]:flex-1" onClick={() => { setQ(''); setGroup(''); setPos(''); setConf(''); setCountry(''); setLeague(''); setClub(0); setAge(99); setMaxPrice(0); setBand('') }}>{tr('Limpiar')}</Button>
         </div>
       </div>}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button type="button" onClick={() => { const v = free ? 0 : -1; setClub(v); showPlayers({ ...draft, club: v === -1 ? 0 : v, free: v === -1, conf: v === -1 ? '' : conf, country: v === -1 ? '' : country, league: v === -1 ? '' : league }) }} aria-pressed={free} data-testid="agentes-libres"
           className={cx('inline-flex items-center gap-2 h-9 pl-1.5 pr-3.5 rounded-full border text-xs font-semibold transition-colors', free ? 'bg-accent-green/15 border-accent-green/50 text-accent-green' : 'border-border-strong text-text-secondary hover:text-text-primary hover:bg-surface-700')}>
-          <FreeAgentCrest className="w-6 h-6" />{FREE_AGENTS}<span className="tabular-nums text-text-muted font-medium">{nFree.toLocaleString('es-ES')}</span>
+          <FreeAgentCrest className="w-6 h-6" />{tr(FREE_AGENTS)}<span className="tabular-nums text-text-muted font-medium">{nFree.toLocaleString(currentLocale())}</span>
         </button>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted"><b className="text-text-primary font-semibold whitespace-nowrap" data-testid="total-mercado">{res.total.toLocaleString('es-ES')} jugadores</b><span className="whitespace-nowrap">· Ordenar por</span>
-          <Picker label="Ordenar" title="Ordenar por" className={cx(pk, '!w-auto')} valueClassName="whitespace-nowrap" value={sort} onChange={pickReset(setSort)}
-            options={[{ value: 'ovr', label: 'Media (más alta)' }, { value: 'ovrAsc', label: 'Media (más baja)' }, { value: 'pot', label: 'Potencial' }, { value: 'value', label: 'Valor' }, { value: 'age', label: 'Edad' }, { value: 'name', label: 'Nombre' }]} />
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted"><b className="text-text-primary font-semibold whitespace-nowrap" data-testid="total-mercado">{res.total.toLocaleString(currentLocale())} {tr('jugadores')}</b><span className="whitespace-nowrap">· {tr('Ordenar por')}</span>
+          <Picker label={tr('Ordenar')} title={tr('Ordenar por')} className={cx(pk, '!w-auto')} valueClassName="whitespace-nowrap" value={sort} onChange={pickReset(setSort)}
+            options={[{ value: 'ovr', label: tr('Media (más alta)') }, { value: 'ovrAsc', label: tr('Media (más baja)') }, { value: 'pot', label: tr('Potencial') }, { value: 'value', label: tr('Valor') }, { value: 'age', label: tr('Edad') }, { value: 'name', label: tr('Nombre') }]} />
         </div>
       </div>
-      {free && <div className="rounded-2xl border border-accent-green/30 bg-accent-green/5 px-4 py-2.5 text-xs text-text-body">Los agentes libres no tienen club con el que negociar, pero no salen gratis. Su precio (el de su valor de mercado) es la prima de fichaje, el sueldo y las comisiones, todo junto: lo pagas y el jugador es tuyo.</div>}
+      {free && <div className="rounded-2xl border border-accent-green/30 bg-accent-green/5 px-4 py-2.5 text-xs text-text-body">{tr('Los agentes libres no tienen club con el que negociar, pero no salen gratis. Su precio (el de su valor de mercado) es la prima de fichaje, el sueldo y las comisiones, todo junto: lo pagas y el jugador es tuyo.')}</div>}
       <div ref={listRef} data-testid="lista-mercado" className="rounded-3xl border border-border-default bg-surface-800 overflow-x-auto scroll-mt-20">
-        {dirty && <div className="px-4 py-2 border-b border-border-default text-[11px] text-accent-gold">Has cambiado los filtros: pulsa «Ver jugadores» para actualizar la lista.</div>}
+        {dirty && <div className="px-4 py-2 border-b border-border-default text-[11px] text-accent-gold">{tr('Has cambiado los filtros: pulsa «Ver jugadores» para actualizar la lista.')}</div>}
         <table className="w-full">
           <thead className="border-b border-border-default"><tr className="text-[11px] font-semibold text-text-muted">
             {/* todo cabe en la pantalla del móvil: la edad va bajo el nombre y el precio encima del botón «Fichar» */}
-            <th className="pl-4 max-[359px]:pl-3 pr-2 py-2.5 text-left w-12">Pos</th><th className="px-2 py-2.5 text-left">Jugador</th><th className="px-2 py-2.5 text-left hidden md:table-cell">Club</th>
-            <th className="px-2 py-2.5 text-center hidden md:table-cell">Edad</th><th className="px-1.5 py-2.5 text-center max-[359px]:hidden">Media</th><th className="px-2 py-2.5 text-center hidden sm:table-cell">Pot.</th>
-            <th className="px-2 py-2.5 pr-4 max-[359px]:pr-3 text-right">Precio</th>
+            <th className="pl-4 max-[359px]:pl-3 pr-2 py-2.5 text-left w-12">Pos</th><th className="px-2 py-2.5 text-left">{tr('Jugador')}</th><th className="px-2 py-2.5 text-left hidden md:table-cell">Club</th>
+            <th className="px-2 py-2.5 text-center hidden md:table-cell">{tr('Edad')}</th><th className="px-1.5 py-2.5 text-center max-[359px]:hidden">{tr('Media')}</th><th className="px-2 py-2.5 text-center hidden sm:table-cell">Pot.</th>
+            <th className="px-2 py-2.5 pr-4 max-[359px]:pr-3 text-right">{tr('Precio')}</th>
           </tr></thead>
           <tbody>
             {list.map((p) => {
@@ -170,8 +171,8 @@ function Market() {
               return (
                 <tr key={p.id} className="player-row border-t border-border-default">
                   <td className="pl-4 max-[359px]:pl-3 pr-2 max-[359px]:pr-1 py-2"><div className="flex flex-col items-center gap-1"><PosBadge pos={p.pos} /><span className="min-[360px]:hidden"><RatingBadge value={p.ovr} size="sm" /></span></div></td>
-                  <td className="px-2 py-2"><button type="button" onClick={() => openPlayer(p.id)} className="flex items-center gap-2 text-left group"><Flag code={p.flag} title={p.nat} /><span className="min-w-0"><span className="block text-sm font-medium leading-tight text-text-primary group-hover:text-accent truncate">{p.name}</span><span className="md:hidden flex items-start gap-1 mt-0.5 text-[11px] leading-tight text-text-muted" data-testid="club-jugador">{c ? <><Crest id={c.id} className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{c.name}</span></> : <><FreeAgentCrest className="w-3.5 h-3.5 shrink-0" /><span>{FREE_AGENTS}</span></>}</span><span className="md:hidden block mt-0.5 text-[11px] leading-tight text-text-muted">{p.age} años</span></span></button></td>
-                  <td className="px-2 py-2 hidden md:table-cell">{c ? <span className="flex items-center gap-2 min-w-0"><Crest id={c.id} className="w-5 h-5" /><span className="min-w-0"><span className="block text-xs text-text-body truncate max-w-[150px]">{c.name}</span><span className="block text-[10px] text-text-faint truncate max-w-[150px]">{LEAGUE_BY_ID[c.league]?.short || COUNTRIES[c.country]?.name}</span></span></span> : <span className="flex items-center gap-2 min-w-0"><FreeAgentCrest className="w-5 h-5" /><span className="text-xs text-accent-green font-semibold">{FREE_AGENTS}</span></span>}</td>
+                  <td className="px-2 py-2"><button type="button" onClick={() => openPlayer(p.id)} className="flex items-center gap-2 text-left group"><Flag code={p.flag} title={p.nat} /><span className="min-w-0"><span className="block text-sm font-medium leading-tight text-text-primary group-hover:text-accent truncate">{p.name}</span><span className="md:hidden flex items-start gap-1 mt-0.5 text-[11px] leading-tight text-text-muted" data-testid="club-jugador">{c ? <><Crest id={c.id} className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{c.name}</span></> : <><FreeAgentCrest className="w-3.5 h-3.5 shrink-0" /><span>{tr(FREE_AGENTS)}</span></>}</span><span className="md:hidden block mt-0.5 text-[11px] leading-tight text-text-muted">{playerAge(p.age)}</span></span></button></td>
+                  <td className="px-2 py-2 hidden md:table-cell">{c ? <span className="flex items-center gap-2 min-w-0"><Crest id={c.id} className="w-5 h-5" /><span className="min-w-0"><span className="block text-xs text-text-body truncate max-w-[150px]">{c.name}</span><span className="block text-[10px] text-text-faint truncate max-w-[150px]">{LEAGUE_BY_ID[c.league]?.short || COUNTRIES[c.country]?.name}</span></span></span> : <span className="flex items-center gap-2 min-w-0"><FreeAgentCrest className="w-5 h-5" /><span className="text-xs text-accent-green font-semibold">{tr(FREE_AGENTS)}</span></span>}</td>
                   <td className="px-2 py-2 text-center text-sm text-text-body tabular-nums hidden md:table-cell">{p.age}</td>
                   <td className="px-1.5 py-2 text-center max-[359px]:hidden"><RatingBadge value={p.ovr} size="sm" /></td>
                   <td className="px-2 py-2 text-center text-xs font-semibold text-text-secondary hidden sm:table-cell">{p.scouted ? (p.pot[0] === p.pot[1] ? p.pot[1] : `${p.pot[0]}-${p.pot[1]}`) : '?'}</td>
@@ -180,8 +181,8 @@ function Market() {
                       <span className="text-sm font-medium text-text-primary tabular-nums whitespace-nowrap">{money(userPrice(state, p.id))}</span>
                       <div className="flex items-center justify-end gap-1">
                         {/* en las pantallas más estrechas (menos de 360 px), «Seguir» está en la ficha del jugador y la media va bajo la posición */}
-                        <button type="button" onClick={() => follow(p.id)} className={cx('w-8 h-8 rounded-md inline-flex items-center justify-center max-[359px]:hidden', followed ? 'text-accent-gold' : 'text-text-muted hover:text-text-primary')} title={followed ? 'Dejar de seguir' : 'Seguir'} aria-label={followed ? 'Dejar de seguir' : 'Seguir'}><StarIcon filled={followed} /></button>
-                        <Button size="sm" variant="outline" className="max-[359px]:px-3" onClick={() => setModal({ type: 'negotiate', kind: p.club ? 'buy' : 'free', pid: p.id })}>Fichar</Button>
+                        <button type="button" onClick={() => follow(p.id)} className={cx('w-8 h-8 rounded-md inline-flex items-center justify-center max-[359px]:hidden', followed ? 'text-accent-gold' : 'text-text-muted hover:text-text-primary')} title={tr(followed ? 'Dejar de seguir' : 'Seguir')} aria-label={tr(followed ? 'Dejar de seguir' : 'Seguir')}><StarIcon filled={followed} /></button>
+                        <Button size="sm" variant="outline" className="max-[359px]:px-3" onClick={() => setModal({ type: 'negotiate', kind: p.club ? 'buy' : 'free', pid: p.id })}>{tr('Fichar')}</Button>
                       </div>
                     </div>
                   </td>
@@ -190,8 +191,8 @@ function Market() {
             })}
           </tbody>
         </table>
-        {list.length === 0 && <Empty>{free ? 'Ahora mismo no hay agentes libres que encajen. Aparecen al final de cada temporada (jugadores que se quedan sin equipo) o cuando un club se queda con la plantilla muy llena.' : 'Ningún jugador coincide con los filtros.'}</Empty>}
-        {res.total > list.length && <div className="p-3 text-center border-t border-border-default"><Button variant="secondary" size="sm" onClick={() => setLimit(limit + 50)}>Mostrar más</Button></div>}
+        {list.length === 0 && <Empty>{free ? 'Ahora mismo no hay agentes libres que encajen. Aparecen al final de cada temporada (jugadores que se quedan sin equipo) o cuando un club se queda con la plantilla muy llena.' : tr('Ningún jugador coincide con los filtros.')}</Empty>}
+        {res.total > list.length && <div className="p-3 text-center border-t border-border-default"><Button variant="secondary" size="sm" onClick={() => setLimit(limit + 50)}>{tr('Mostrar más')}</Button></div>}
       </div>
     </div>
   )
@@ -210,11 +211,11 @@ function Scouting() {
             {short.map((p) => (
               <li key={p.id} className="flex items-center gap-3 px-4 py-2.5">
                 <PosBadge pos={p.pos} />
-                <button type="button" onClick={() => openPlayer(p.id)} className="flex items-center gap-2 flex-1 min-w-0 text-left"><Flag code={p.flag} /><span className="text-sm font-medium text-text-primary truncate">{p.name}</span><span className="text-xs text-text-muted">{p.age} años</span></button>
+                <button type="button" onClick={() => openPlayer(p.id)} className="flex items-center gap-2 flex-1 min-w-0 text-left"><Flag code={p.flag} /><span className="text-sm font-medium text-text-primary truncate">{p.name}</span><span className="text-xs text-text-muted">{playerAge(p.age)}</span></button>
                 {p.club ? <Crest id={p.club} className="w-5 h-5" /> : <FreeAgentCrest className="w-5 h-5" />}
                 <span className="text-sm tabular-nums text-text-body w-16 text-right">{money(userPrice(state, p.id))}</span>
                 <RatingBadge value={p.ovr} size="sm" />
-                <Button size="sm" variant="outline" onClick={() => setModal({ type: 'negotiate', kind: p.club ? 'buy' : 'free', pid: p.id })}>Fichar</Button>
+                <Button size="sm" variant="outline" onClick={() => setModal({ type: 'negotiate', kind: p.club ? 'buy' : 'free', pid: p.id })}>{tr('Fichar')}</Button>
               </li>
             ))}
           </ul>
@@ -260,9 +261,9 @@ function Offers() {
                   <Chip color={c}>{l}</Chip>
                   {o.status === 'pending' && (
                     <div className="flex gap-1.5">
-                      <Button size="sm" variant="green" disabled={!transferWindowOpen(state)} onClick={() => respond(o.id, 'accept')}>Aceptar</Button>
+                      <Button size="sm" variant="green" disabled={!transferWindowOpen(state)} onClick={() => respond(o.id, 'accept')}>{tr('Aceptar')}</Button>
                       {!o.countered && counterAsk(state, o) > o.fee && <Button size="sm" variant="secondary" onClick={() => respond(o.id, 'counter')}>Pedir {money(counterAsk(state, o))}</Button>}
-                      <Button size="sm" variant="ghost" onClick={() => respond(o.id, 'reject')}>Rechazar</Button>
+                      <Button size="sm" variant="ghost" onClick={() => respond(o.id, 'reject')}>{tr('Rechazar')}</Button>
                     </div>
                   )}
                 </li>
@@ -298,7 +299,7 @@ function TransferRow({ t, me, onPlayer, onClub }) {
       <Crest id={id} className="w-6 h-6" />
       <span className="min-w-0"><span className="block text-xs text-text-body truncate">{c.name}</span><span className="block text-[10px] text-text-faint truncate">{LEAGUE_BY_ID[c.league]?.short || COUNTRIES[c.country]?.name || ''}</span></span>
     </button>
-  ) : side === 'from' ? <span className="flex items-center gap-2 min-w-0"><FreeAgentCrest className="w-6 h-6" /><span className="text-xs font-semibold text-accent-green truncate">{FREE_AGENTS}</span></span> : <span className="text-xs text-text-faint">—</span>)
+  ) : side === 'from' ? <span className="flex items-center gap-2 min-w-0"><FreeAgentCrest className="w-6 h-6" /><span className="text-xs font-semibold text-accent-green truncate">{tr(FREE_AGENTS)}</span></span> : <span className="text-xs text-text-faint">—</span>)
   return (
     <li className={cx('px-4 py-2.5 grid items-center gap-x-3 gap-y-1.5 grid-cols-[3rem_minmax(0,1fr)_auto] md:grid-cols-[3.25rem_minmax(0,1.25fr)_minmax(0,1fr)_1rem_minmax(0,1fr)_5.5rem]', mine && 'bg-accent/[0.06]')}>
       <span className="text-[11px] text-text-muted tabular-nums leading-tight">{fmtDateShort(t.date)}</span>
@@ -309,7 +310,7 @@ function TransferRow({ t, me, onPlayer, onClub }) {
           <span className="flex items-center gap-1.5 text-[10px] text-text-muted">{flag && <Flag code={flag} className="w-3.5 h-2.5" />}{age != null && <span>{age} años</span>}{t.ovr != null && <span>· media {t.ovr}</span>}</span>
         </span>
       </button>
-      <span className="text-sm font-heading font-bold tabular-nums text-right md:order-last whitespace-nowrap">{t.fee ? <span className="text-text-primary">{money(t.fee)}</span> : <span className="text-accent-green">Libre</span>}</span>
+      <span className="text-sm font-heading font-bold tabular-nums text-right md:order-last whitespace-nowrap">{t.fee ? <span className="text-text-primary">{money(t.fee)}</span> : <span className="text-accent-green">{tr('Libre')}</span>}</span>
       <span className="col-span-3 md:col-span-1 flex items-center gap-2 min-w-0 md:contents">
         <span className="min-w-0 flex-1 md:flex-none">{club(F, t.from, 'from')}</span>
         <span className="text-text-faint text-xs text-center">→</span>
@@ -382,45 +383,45 @@ function History() {
     <div className="space-y-4">
       <div className="rounded-3xl border border-border-default bg-surface-800 p-3 flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <Segmented size="sm" value={scope} onChange={(v) => { setScope(v); setClub(0); setLimit(60) }} options={[{ id: 'league', label: 'Tu liga' }, { id: 'country', label: 'Tu país' }, { id: 'world', label: 'Todo el mundo' }]} />
+          <Segmented size="sm" value={scope} onChange={(v) => { setScope(v); setClub(0); setLimit(60) }} options={[{ id: 'league', label: 'Tu liga' }, { id: 'country', label: 'Tu país' }, { id: 'world', label: tr('Todo el mundo') }]} />
           <Segmented size="sm" value={period} onChange={(v) => { setPeriod(v); setLimit(60) }} options={[{ id: 'window', label: windowAt(state.date) ? 'Esta ventana' : 'Última ventana' }, { id: 'season', label: 'Temporada' }, { id: 'all', label: 'Todo' }]} />
           <Segmented size="sm" value={sort} onChange={(v) => { setSort(v); setLimit(60) }} options={[{ id: 'date', label: 'Recientes' }, { id: 'fee', label: 'Más caros' }]} />
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
           <div className="relative col-span-2 md:col-span-1">
             <SearchIcon className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-text-muted" />
-            <input value={q} onChange={reset((e) => setQ(e.target.value))} placeholder="Buscar jugador o club…" aria-label="Buscar traspaso" className={cx(sel, 'w-full pl-8')} />
+            <input value={q} onChange={reset((e) => setQ(e.target.value))} placeholder={tr('Buscar jugador o club…')} aria-label="Buscar traspaso" className={cx(sel, 'w-full pl-8')} />
           </div>
           {scope === 'world' && <>
-            <Picker label="Confederación" title="Confederación" className={cx(sel, 'w-full justify-between')} value={conf} onChange={(v) => { setConf(v); setCountry(''); setLeague(''); setClub(0); setLimit(60) }}
-              options={[{ value: '', label: 'Todas las confederaciones' }, ...Object.entries(CONFEDERATIONS).map(([k, v]) => ({ value: k, label: v }))]} />
-            <Picker label="País" title="País" className={cx(sel, 'w-full justify-between')} value={country} onChange={(v) => { setCountry(v); setLeague(''); setClub(0); setLimit(60) }}
-              options={[{ value: '', label: 'Todos los países' }, ...countries.map((code) => ({ value: code, label: COUNTRIES[code].name, icon: <Flag code={COUNTRIES[code].flag} className="w-5 h-3.5" /> }))]} />
-            <Picker label="Liga" title="Liga" className={cx(sel, 'w-full justify-between')} disabled={!country || !leagues.length} value={league} onChange={(v) => { setLeague(v); setClub(0); setLimit(60) }}
-              options={[{ value: '', label: 'Todas las ligas' }, ...leagues.map((L) => ({ value: L.id, label: L.name }))]} />
+            <Picker label={tr('Confederación')} title={tr('Confederación')} className={cx(sel, 'w-full justify-between')} value={conf} onChange={(v) => { setConf(v); setCountry(''); setLeague(''); setClub(0); setLimit(60) }}
+              options={[{ value: '', label: 'Todas las confederaciones' }, ...Object.entries(CONFEDERATIONS).map(([k, v]) => ({ value: k, label: tr(v) }))]} />
+            <Picker label={tr('País')} title={tr('País')} className={cx(sel, 'w-full justify-between')} value={country} onChange={(v) => { setCountry(v); setLeague(''); setClub(0); setLimit(60) }}
+              options={[{ value: '', label: tr('Todos los países') }, ...countries.map((code) => ({ value: code, label: countryName(COUNTRIES[code]), icon: <Flag code={COUNTRIES[code].flag} className="w-5 h-3.5" /> }))]} />
+            <Picker label={tr('Liga')} title={tr('Liga')} className={cx(sel, 'w-full justify-between')} disabled={!country || !leagues.length} value={league} onChange={(v) => { setLeague(v); setClub(0); setLimit(60) }}
+              options={[{ value: '', label: tr('Todas las ligas') }, ...leagues.map((L) => ({ value: L.id, label: L.name }))]} />
           </>}
         </div>
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <SummaryCard label="Operaciones" value={rows.length.toLocaleString('es-ES')} sub={`${periodLabel} · ${scopeName}`} />
+        <SummaryCard label="Operaciones" value={rows.length.toLocaleString(currentLocale())} sub={`${periodLabel} · ${scopeName}`} />
         <SummaryCard label="Dinero movido" value={money(total)} sub={rows.length ? `Media ${money(Math.round(total / Math.max(1, rows.length - frees)))} por traspaso` : '—'} />
         <SummaryCard label="Fichaje más caro" value={top && top.fee ? money(top.fee) : '—'} sub={top && top.fee ? `${top.name} → ${state.clubs[top.to]?.name || ''}` : 'Sin traspasos con precio'} accent="text-accent" />
-        <SummaryCard label="Agentes libres" value={frees.toLocaleString('es-ES')} sub="Fichados sin pagar traspaso" />
+        <SummaryCard label="Agentes libres" value={frees.toLocaleString(currentLocale())} sub="Fichados sin pagar traspaso" />
       </div>
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_400px] gap-4 items-start">
         <Card flush title={club ? `Traspasos del ${state.clubs[club]?.name}` : sort === 'fee' ? 'Fichajes más caros' : 'Últimos traspasos'}
-          action={club ? <span className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => setModal({ type: 'club', clubId: club })}>Ficha del club</Button><Button size="sm" variant="secondary" onClick={() => setClub(0)}>Quitar filtro ✕</Button></span> : <span className="text-[11px] text-text-muted">{rows.length.toLocaleString('es-ES')} operaciones</span>}>
+          action={club ? <span className="flex gap-2"><Button size="sm" variant="secondary" onClick={() => setModal({ type: 'club', clubId: club })}>Ficha del club</Button><Button size="sm" variant="secondary" onClick={() => setClub(0)}>Quitar filtro ✕</Button></span> : <span className="text-[11px] text-text-muted">{rows.length.toLocaleString(currentLocale())} operaciones</span>}>
           {rows.length === 0 ? (
             <Empty>{state.transfers.length === 0 ? (windowAt(state.date) ? 'El mercado acaba de abrir: los clubes cerrarán sus primeros fichajes en los próximos días.' : 'Todavía no se ha cerrado ningún traspaso en esta partida.') : 'No hay traspasos con estos filtros.'}</Empty>
           ) : (
             <>
               <div className="hidden md:grid grid-cols-[3.25rem_minmax(0,1.25fr)_minmax(0,1fr)_1rem_minmax(0,1fr)_5.5rem] gap-x-3 px-4 py-2 text-[10px] font-semibold uppercase tracking-wide text-text-faint border-b border-border-default">
-                <span>Fecha</span><span>Jugador</span><span>Origen</span><span /><span>Destino</span><span className="text-right">Precio</span>
+                <span>{tr('Fecha')}</span><span>{tr('Jugador')}</span><span>{tr('Origen')}</span><span /><span>{tr('Destino')}</span><span className="text-right">{tr('Precio')}</span>
               </div>
               <ul className="divide-y divide-border-default">
                 {rows.slice(0, limit).map((t, i) => <TransferRow key={`${t.pid}-${t.date}-${i}`} t={t} me={state.clubId} onPlayer={openPlayer} onClub={openClub} />)}
               </ul>
-              {rows.length > limit && <div className="p-3 text-center"><Button variant="secondary" size="sm" onClick={() => setLimit(limit + 60)}>Ver más ({(rows.length - limit).toLocaleString('es-ES')})</Button></div>}
+              {rows.length > limit && <div className="p-3 text-center"><Button variant="secondary" size="sm" onClick={() => setLimit(limit + 60)}>Ver más ({(rows.length - limit).toLocaleString(currentLocale())})</Button></div>}
             </>
           )}
         </Card>
@@ -428,7 +429,7 @@ function History() {
           {balance.length === 0 ? <Empty>Sin movimientos todavía.</Empty> : (
             <>
               <div className="grid grid-cols-[minmax(0,1fr)_3.25rem_4.25rem_4.25rem] gap-x-2 px-4 py-2 text-[10px] font-semibold uppercase tracking-wide text-text-faint border-b border-border-default">
-                <span>Club</span><span className="text-center" title="Altas · bajas">Alt · Baj</span><span className="text-right">Gasto</span><span className="text-right">Ingresos</span>
+                <span>Club</span><span className="text-center" title="Altas · bajas">Alt · Baj</span><span className="text-right">{tr('Gasto')}</span><span className="text-right">{tr('Ingresos')}</span>
               </div>
               <ul className="divide-y divide-border-default">
                 {balance.slice(0, 16).map((e) => {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { fmtDateLong } from './game/utils'
 import { useGame } from './store'
+import Cover from './components/Cover'
 import { AppBar, Sidebar, TopBar, BottomNav, Toasts, Footer, MoreSheet } from './components/Layout'
 import NewGame from './pages/NewGame'
 import Dashboard from './pages/Dashboard'
@@ -149,10 +150,11 @@ function CrashNotice() {
   return null
 }
 
+const initialScreen = (() => { try { return sessionStorage.getItem('misterfc:screen') || 'cover' } catch { return 'cover' } })()
 export default function App() {
-  const { state, loaded, route, live, navigate } = useGame()
+  const { state, loaded, loadError, route, live, navigate } = useGame()
   useEffect(() => {
-    if (!loaded) return
+    if (!loaded || loadError) return
     if (!state && route.path !== 'nueva') navigate('nueva')
     if (state && route.path === 'nueva') navigate('inicio')
     if (route.path === 'partido' && !live && state) navigate('inicio')
@@ -163,6 +165,8 @@ export default function App() {
       <div className="text-center"><div className="mx-auto mb-3 h-9 w-9 animate-spin rounded-full border-[3px] border-surface-600 border-t-accent" /><div className="text-sm text-text-muted">Cargando partida…</div></div>
     </div>
   )
+  if (loadError) return <main role="alert" className="min-h-dvh-safe flex flex-col items-center justify-center px-6 text-center text-text-primary gap-4"><h1 className="text-xl font-bold">No se ha podido leer tu partida</h1><p className="max-w-md text-sm text-text-muted">No se ha borrado ninguna carrera. Comprueba los permisos de almacenamiento y vuelve a abrir el juego.</p><button className="rounded-full bg-accent text-on-accent px-6 py-3 font-bold" onClick={() => window.location.reload()}>Reintentar</button></main>
+  if (initialScreen !== 'play') return <Cover initial={initialScreen === 'slots' ? 'slots' : 'cover'} />
   if (!state) return (<><ThemeController /><AppBar /><NewGame /><Footer /><Modals /><Toasts /><BusyOverlay /><ClubEventNotice /><SaveWarning /><UpdateBanner /><CrashNotice /></>)
   if (route.path === 'partido' && live) return (<><ThemeController /><SafeBoundary name="partido en directo" fallback={() => <LiveFallback />}><LiveMatch /></SafeBoundary><Modals /><Toasts /><BusyOverlay /><ClubEventNotice /><SaveWarning /></>)
 

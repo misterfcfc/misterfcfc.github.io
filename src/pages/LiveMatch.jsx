@@ -1,3 +1,4 @@
+import { tr } from '../lib/interfaceTranslations'
 import { RedCards } from '../components/RedCards'
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useGame } from '../store'
@@ -301,7 +302,7 @@ export default function LiveMatch() {
         const tot = na + nb || 1
         return (
           <div key={l}>
-            <div className="flex items-center justify-between text-sm mb-1"><span className="font-heading font-bold text-text-primary tabular-nums">{a}{suf || ''}</span><span className="text-xs text-text-muted">{l}</span><span className="font-heading font-bold text-text-primary tabular-nums">{b}{suf || ''}</span></div>
+            <div className="flex items-center justify-between text-sm mb-1"><span className="font-heading font-bold text-text-primary tabular-nums">{a}{suf || ''}</span><span className="text-xs text-text-muted">{tr(l)}</span><span className="font-heading font-bold text-text-primary tabular-nums">{b}{suf || ''}</span></div>
             <div className="flex gap-1 h-1.5"><div className="flex-1 bg-surface-700 rounded-full overflow-hidden flex justify-end"><div className="h-full bg-accent rounded-full" style={{ width: (na / tot) * 100 + '%' }} /></div><div className="flex-1 bg-surface-700 rounded-full overflow-hidden"><div className="h-full bg-accent-red rounded-full" style={{ width: (nb / tot) * 100 + '%' }} /></div></div>
           </div>
         )
@@ -328,7 +329,7 @@ export default function LiveMatch() {
                   <li key={pid} className={cx('flex items-center gap-2 px-2 py-1 rounded-md', (out || off) && 'opacity-50')}>
                     <span className="w-5 text-right text-[11px] text-text-muted tabular-nums">{p.num}</span>
                     <PosBadge pos={roleOf(pid) || p.pos} size="sm" />
-                    <span className="text-sm text-text-body flex-1 min-w-0 leading-tight [overflow-wrap:anywhere]">{p.name}{inn && <span className="text-[10px] text-accent-green ml-1">↑{inn.minute}'</span>}{out && <span className="text-[10px] text-accent-red ml-1">↓{out.minute}'</span>}{off && <span className="text-[10px] text-accent-red ml-1">Expulsado</span>}{s.yellows[pid] && !off ? <span className="inline-block w-2 h-3 rounded-[1px] bg-accent-gold ml-1 align-middle" /> : null}</span>
+                    <span className="text-sm text-text-body flex-1 min-w-0 leading-tight [overflow-wrap:anywhere]">{p.name}{inn && <span className="text-[10px] text-accent-green ml-1">↑{inn.minute}'</span>}{out && <span className="text-[10px] text-accent-red ml-1">↓{out.minute}'</span>}{off && <span className="text-[10px] text-accent-red ml-1">{tr('Expulsado')}</span>}{s.yellows[pid] && !off ? <span className="inline-block w-2 h-3 rounded-[1px] bg-accent-gold ml-1 align-middle" /> : null}</span>
                     {side === user && !m.finished && !out && !off && <FitnessBar value={s.fitness[pid]} />}
                     {m.finished && r && <span className={cx('text-[11px] font-heading font-bold rounded px-1.5 py-0.5 tabular-nums', matchRatingClass(r))}>{r.toFixed(1)}</span>}
                   </li>
@@ -344,10 +345,10 @@ export default function LiveMatch() {
     <div className="px-2 sm:px-4 py-3">
       <label className="flex items-center justify-end gap-1.5 cursor-pointer select-none px-2 pb-2">
         <input type="checkbox" checked={commentary} onChange={(e) => { setCommentary(e.target.checked); setItem('misterfc:commentary', String(e.target.checked)) }} className="w-3.5 h-3.5 accent-accent" />
-        <span className="text-[11px] text-text-muted">Todos los comentarios</span>
+        <span className="text-[11px] text-text-muted">{tr('Todos los comentarios')}</span>
       </label>
       <div className="space-y-1">
-        {m.phase === 'pre_match' && <div className="py-10 text-center text-sm text-text-muted">El partido está a punto de comenzar…</div>}
+        {m.phase === 'pre_match' && <div className="py-10 text-center text-sm text-text-muted">{tr('El partido está a punto de comenzar…')}</div>}
         {m.finished && m.summary && <div className="px-3 py-3 flex gap-2 items-baseline"><span className="font-heading font-bold text-xs text-text-muted w-10 text-right shrink-0">90'</span><span className="text-sm text-text-secondary italic">{m.summary}</span></div>}
         {feed.map((e) => {
           const isGoal = e.type === 'goal'
@@ -357,7 +358,7 @@ export default function LiveMatch() {
               <span className="w-5 flex justify-center pt-0.5 shrink-0"><EventIcon type={e.type} /></span>
               {e.side && <Crest id={m.sides[e.side].clubId} className="w-4 h-4 mt-0.5" />}
               <span className={cx('text-sm leading-relaxed', isGoal ? 'font-bold text-text-primary' : e.important ? 'text-text-body' : 'text-text-secondary')}>
-                <span className={e.annulled ? 'line-through opacity-60' : undefined}>{e.text}</span>{isGoal && !e.annulled && <span className="ml-2 font-heading text-text-muted">({e.score[0]}-{e.score[1]})</span>}{e.annulled && <span className="ml-2 text-[11px] font-bold text-accent-red">ANULADO</span>}
+                <span className={e.annulled ? 'line-through opacity-60' : undefined}>{e.text}</span>{isGoal && !e.annulled && <span className="ml-2 font-heading text-text-muted">({e.score[0]}-{e.score[1]})</span>}{e.annulled && <span className="ml-2 text-[11px] font-bold text-accent-red">{tr('ANULADO')}</span>}
               </span>
             </div>
           )
@@ -367,7 +368,7 @@ export default function LiveMatch() {
   )
   const resultsPanel = (
     <div className="px-4 sm:px-6 py-4 space-y-1.5">
-      {others.length === 0 && <div className="py-10 text-center text-sm text-text-muted">No hay más partidos a la vez que este.</div>}
+      {others.length === 0 && <div className="py-10 text-center text-sm text-text-muted">{tr('No hay más partidos a la vez que este.')}</div>}
       {others.map(({ fid, res }) => {
         const f = state.fixtures.find((x) => String(x.id) === String(fid))
         const [hs, as] = otherScore(res)
@@ -391,7 +392,7 @@ export default function LiveMatch() {
         <div className={cx('min-w-0 max-w-full text-center', right ? 'sm:text-right' : 'sm:text-left')}>
           <div className="font-osm font-bold uppercase leading-[0.95] text-text-primary text-[14px] max-[339px]:text-[12.5px] sm:text-[24px] lg:text-[28px] line-clamp-3 sm:line-clamp-1 break-words">{c.name}</div>
           <div className={cx('mt-1 hidden sm:flex items-center gap-1.5 text-[12px] font-semibold text-text-muted min-w-0', right && 'justify-end')}>
-            {side === user && <span className="shrink-0 rounded bg-accent px-1.5 py-[1px] text-[10px] font-extrabold uppercase tracking-wide text-on-accent">Tú</span>}
+            {side === user && <span className="shrink-0 rounded bg-accent px-1.5 py-[1px] text-[10px] font-extrabold uppercase tracking-wide text-on-accent">{tr('Tú')}</span>}
             <span className="truncate">{tagOf(side)}</span>
           </div>
         </div>
@@ -464,7 +465,7 @@ export default function LiveMatch() {
 
           {flash && !anim && (
             <div className="absolute inset-x-0 top-[22%] z-10 flex flex-col items-center pointer-events-none">
-              <span className="osm-gol osm-pop text-[86px] sm:text-[140px]">¡GOL!</span>
+              <span className="osm-gol osm-pop text-[86px] sm:text-[140px]">{tr('¡GOL!')}</span>
               <span className="osm-pop mt-1 mx-4 max-w-[calc(100%-32px)] text-center rounded-full osm-panel px-4 py-1 font-osm text-[20px] font-bold uppercase leading-tight text-text-primary [overflow-wrap:anywhere]">{flash.name}</span>
             </div>
           )}
@@ -488,13 +489,13 @@ export default function LiveMatch() {
           {ended && (
             <div className="absolute inset-x-0 bottom-[max(10px,env(safe-area-inset-bottom))] z-20 flex justify-center px-3">
               <div className="osm-panel osm-bubble-in w-full max-w-[560px] rounded-[24px] p-4 sm:p-5 text-center">
-                <div className={cx('font-osm text-[36px] sm:text-[44px] font-extrabold italic uppercase leading-none', result === 'win' ? 'text-accent-green' : result === 'draw' ? 'text-text-primary' : 'text-accent-red')}>{result === 'win' ? 'Victoria' : result === 'draw' ? 'Empate' : 'Derrota'}</div>
-                {m.shootout && <p className="mt-1 text-sm font-semibold text-accent-gold">Penaltis: {m.shootout.score[0]} - {m.shootout.score[1]}</p>}
+                <div className={cx('font-osm text-[36px] sm:text-[44px] font-extrabold italic uppercase leading-none', result === 'win' ? 'text-accent-green' : result === 'draw' ? 'text-text-primary' : 'text-accent-red')}>{tr(result === 'win' ? 'Victoria' : result === 'draw' ? 'Empate' : 'Derrota')}</div>
+                {m.shootout && <p className="mt-1 text-sm font-semibold text-accent-gold">{tr('Penaltis')}: {m.shootout.score[0]} - {m.shootout.score[1]}</p>}
                 {m.summary && <p className="mt-2 text-[13px] sm:text-sm text-text-body leading-snug">{m.summary}</p>}
                 {mvp && <p className="mt-1 text-xs text-text-muted">MVP: <b className="text-text-primary">{m.players[mvp.pid]?.name}</b> ({mvp.r.toFixed(1)})</p>}
                 <div className="mt-4 flex justify-center gap-2">
-                  <button type="button" onClick={() => setSheet('stats')} className={cx(ctrl, 'px-4 bg-surface-700 hover:bg-surface-600 border border-border-strong text-text-primary')}><StatsIcon />Datos</button>
-                  <Button size="lg" onClick={finishLive}>Continuar</Button>
+                  <button type="button" onClick={() => setSheet('stats')} className={cx(ctrl, 'px-4 bg-surface-700 hover:bg-surface-600 border border-border-strong text-text-primary')}><StatsIcon />{tr('Datos')}</button>
+                  <Button size="lg" onClick={finishLive}>{tr('Continuar')}</Button>
                 </div>
               </div>
             </div>
@@ -507,22 +508,22 @@ export default function LiveMatch() {
         {!m.finished && <nav className="relative z-20 mx-auto w-full max-w-[1120px] px-2 max-[299px]:px-1.5 sm:px-4 pt-2 pb-[max(10px,env(safe-area-inset-bottom))]" aria-label="Controles del partido">
           {m.phase === 'half_time' && busy ? <div className="h-11" /> : m.phase === 'half_time' ? (
             <div className="flex items-center justify-between gap-2 max-[359px]:gap-1.5 max-[299px]:gap-1">
-              <button type="button" onClick={() => setPanel('subs')} className={cx(ctrl, 'px-3.5 max-[359px]:px-2.5 bg-surface-800/90 border border-border-strong hover:bg-surface-700 text-text-primary')}>Cambios</button>
-              <Button size="lg" onClick={startSecond} className="!h-11 shrink-0 max-[359px]:!px-3.5"><PlayIcon className="w-4 h-4" /><span><span className="max-[359px]:hidden">Iniciar </span>2ª parte</span></Button>
+              <button type="button" onClick={() => setPanel('subs')} className={cx(ctrl, 'px-3.5 max-[359px]:px-2.5 bg-surface-800/90 border border-border-strong hover:bg-surface-700 text-text-primary')}>{tr('Cambios')}</button>
+              <Button size="lg" onClick={startSecond} className="!h-11 shrink-0 max-[359px]:!px-3.5"><PlayIcon className="w-4 h-4" /><span>{tr('Iniciar 2ª parte')}</span></Button>
               <div className="flex items-center gap-2 max-[359px]:gap-1.5 max-[299px]:gap-1">
                 {/* en las pantallas más estrechas, la táctica está en «Cambios» (pestaña «Táctica») */}
-                <button type="button" onClick={() => setPanel('tactics')} className={cx(ctrl, 'px-3 max-[359px]:px-0 max-[359px]:w-10 max-[299px]:w-9 max-[339px]:hidden bg-surface-800/90 border border-border-strong hover:bg-surface-700 text-text-primary')} aria-label="Táctica"><TacticIcon /><span className="hidden sm:inline">Táctica</span></button>
-                <button type="button" onClick={() => setSheet('stats')} className={cx(ctrl, 'w-11 max-[359px]:w-10 max-[299px]:w-9 bg-surface-800/90 border border-border-strong hover:bg-surface-700 text-text-primary')} aria-label="Datos del partido"><StatsIcon /></button>
+                <button type="button" onClick={() => setPanel('tactics')} className={cx(ctrl, 'px-3 max-[359px]:px-0 max-[359px]:w-10 max-[299px]:w-9 max-[339px]:hidden bg-surface-800/90 border border-border-strong hover:bg-surface-700 text-text-primary')} aria-label={tr('Táctica')}><TacticIcon /><span className="hidden sm:inline">{tr('Táctica')}</span></button>
+                <button type="button" onClick={() => setSheet('stats')} className={cx(ctrl, 'w-11 max-[359px]:w-10 max-[299px]:w-9 bg-surface-800/90 border border-border-strong hover:bg-surface-700 text-text-primary')} aria-label={tr('Datos del partido')}><StatsIcon /></button>
               </div>
             </div>
           ) : !m.finished ? (
             <div className="flex items-center justify-between gap-2 max-[359px]:gap-1.5 max-[299px]:gap-1">
               <div className="relative shrink-0">
-                <button type="button" onClick={() => setSkipOpen((o) => !o)} className={cx(ctrl, 'px-3.5 max-[359px]:px-2.5 max-[339px]:w-10 max-[299px]:w-9 max-[339px]:px-0 bg-surface-800/90 border border-border-strong hover:bg-surface-700 text-text-primary')} aria-expanded={skipOpen} aria-label="Saltar"><span className="max-[339px]:hidden">Saltar</span><SkipIcon className="w-4 h-4" /></button>
+                <button type="button" onClick={() => setSkipOpen((o) => !o)} className={cx(ctrl, 'px-3.5 max-[359px]:px-2.5 max-[339px]:w-10 max-[299px]:w-9 max-[339px]:px-0 bg-surface-800/90 border border-border-strong hover:bg-surface-700 text-text-primary')} aria-expanded={skipOpen} aria-label={tr('Saltar')}><span className="max-[339px]:hidden">{tr('Saltar')}</span><SkipIcon className="w-4 h-4" /></button>
                 {skipOpen && (
                   <div className="absolute bottom-full left-0 mb-2 w-48 osm-panel rounded-2xl p-1.5 osm-bubble-in">
-                    {(m.phase === 'pre_match' || m.phase === 'first_half') && <button type="button" onClick={skipHT} className="w-full text-left rounded-xl px-3 py-2.5 font-osm text-[16px] font-bold uppercase text-text-primary hover:bg-surface-700">Al descanso</button>}
-                    <button type="button" onClick={skipEnd} className="w-full text-left rounded-xl px-3 py-2.5 font-osm text-[16px] font-bold uppercase text-text-primary hover:bg-surface-700">Al final del partido</button>
+                    {(m.phase === 'pre_match' || m.phase === 'first_half') && <button type="button" onClick={skipHT} className="w-full text-left rounded-xl px-3 py-2.5 font-osm text-[16px] font-bold uppercase text-text-primary hover:bg-surface-700">{tr('Al descanso')}</button>}
+                    <button type="button" onClick={skipEnd} className="w-full text-left rounded-xl px-3 py-2.5 font-osm text-[16px] font-bold uppercase text-text-primary hover:bg-surface-700">{tr('Al final del partido')}</button>
                   </div>
                 )}
               </div>
@@ -532,8 +533,8 @@ export default function LiveMatch() {
               </div>
               <div className="flex items-center gap-2 max-[359px]:gap-1.5 max-[299px]:gap-1">
                 <button type="button" onClick={() => toggleCrowd()} className={cx(ctrl, 'w-11 max-[359px]:w-10 max-[299px]:w-9 border', crowdOn ? 'bg-accent/15 border-accent/60 text-accent' : 'bg-surface-800/90 border-border-strong text-text-primary')} aria-label={crowdOn ? 'Silenciar la afición' : 'Activar el sonido de la afición'} aria-pressed={crowdOn}><SpeakerIcon on={crowdOn} /></button>
-                <button type="button" onClick={() => setPanel('subs')} className={cx(ctrl, 'px-3 max-[359px]:px-0 max-[359px]:w-10 max-[299px]:w-9 bg-surface-800/90 border border-border-strong hover:bg-surface-700 text-text-primary')} aria-label="Táctica"><TacticIcon /><span className="hidden sm:inline">Táctica</span></button>
-                <button type="button" onClick={() => setSheet('stats')} className={cx(ctrl, 'w-11 max-[359px]:w-10 max-[299px]:w-9 bg-surface-800/90 border border-border-strong hover:bg-surface-700 text-text-primary')} aria-label="Datos del partido"><StatsIcon /></button>
+                <button type="button" onClick={() => setPanel('subs')} className={cx(ctrl, 'px-3 max-[359px]:px-0 max-[359px]:w-10 max-[299px]:w-9 bg-surface-800/90 border border-border-strong hover:bg-surface-700 text-text-primary')} aria-label={tr('Táctica')}><TacticIcon /><span className="hidden sm:inline">{tr('Táctica')}</span></button>
+                <button type="button" onClick={() => setSheet('stats')} className={cx(ctrl, 'w-11 max-[359px]:w-10 max-[299px]:w-9 bg-surface-800/90 border border-border-strong hover:bg-surface-700 text-text-primary')} aria-label={tr('Datos del partido')}><StatsIcon /></button>
               </div>
             </div>
           ) : null}
@@ -549,7 +550,7 @@ export default function LiveMatch() {
             <div className="flex items-center gap-2 px-4 pt-4 pb-3 border-b border-border-default">
               <div className="flex flex-wrap gap-1.5 flex-1 min-w-0">
                 {[['stats', 'Estadísticas'], ['lineups', m.finished ? 'Notas' : 'Alineaciones'], ['feed', 'Comentarios'], ['results', 'Otros partidos']].map(([k, l]) => (
-                  <button key={k} type="button" onClick={() => setSheet(k)} className={cx('px-3.5 h-8 rounded-full text-[12.5px] font-semibold whitespace-nowrap border transition-colors', sheet === k ? 'bg-text-primary text-surface-900 border-transparent' : 'text-text-secondary border-border-strong hover:bg-surface-700')}>{l}</button>
+                  <button key={k} type="button" onClick={() => setSheet(k)} className={cx('px-3.5 h-8 rounded-full text-[12.5px] font-semibold whitespace-nowrap border transition-colors', sheet === k ? 'bg-text-primary text-surface-900 border-transparent' : 'text-text-secondary border-border-strong hover:bg-surface-700')}>{tr(l)}</button>
                 ))}
               </div>
               <button type="button" onClick={() => setSheet(null)} className="w-9 h-9 shrink-0 inline-flex items-center justify-center rounded-full text-text-secondary hover:bg-surface-700" aria-label="Cerrar"><XIcon /></button>
@@ -562,15 +563,15 @@ export default function LiveMatch() {
             </div>
             <label className="flex items-center gap-2 px-4 py-3 border-t border-border-default cursor-pointer select-none">
               <input type="checkbox" checked={anim} onChange={(e) => toggleAnim(e.target.checked)} className="w-4 h-4 accent-accent" />
-              <span className="text-[12.5px] text-text-secondary">Ver las ocasiones claras con el balón (y el VAR)</span>
+              <span className="text-[12.5px] text-text-secondary">{tr('Ver las ocasiones claras con el balón (y el VAR)')}</span>
             </label>
             <label className="flex items-center gap-2 px-4 pb-3 cursor-pointer select-none">
               <input type="checkbox" checked={crowdOn} onChange={(e) => toggleCrowd(e.target.checked)} className="w-4 h-4 accent-accent" />
-              <span className="text-[12.5px] text-text-secondary">Sonido de la afición</span>
+              <span className="text-[12.5px] text-text-secondary">{tr('Sonido de la afición')}</span>
             </label>
             <label className="flex items-center gap-2 px-4 pb-3 cursor-pointer select-none">
               <input type="checkbox" checked={autoSubs} onChange={(e) => toggleAutoSubs(e.target.checked)} className="w-4 h-4 accent-accent" data-testid="auto-subs" />
-              <span className="text-[12.5px] text-text-secondary">Cambios automáticos (los hace el ayudante)</span>
+              <span className="text-[12.5px] text-text-secondary">{tr('Cambios automáticos (los hace el ayudante)')}</span>
             </label>
           </div>
         </div>
@@ -605,14 +606,14 @@ function TacticalCenter({ m, side, initialTab, onClose, bump, autoSubs, onAutoSu
       <div className="relative w-full max-w-3xl bg-surface-800 border border-border-strong rounded-t-2xl sm:rounded-2xl max-h-92d overflow-y-auto animate-slide-up pb-[env(safe-area-inset-bottom)]">
         <div className="px-5 py-4 border-b border-border-default flex items-center justify-between sticky top-0 bg-surface-800 z-10">
           <div>
-            <h3 className="font-heading text-lg font-semibold text-text-primary">Centro táctico</h3>
-            <p className="text-xs text-text-muted">{m.phase === 'half_time' ? 'Descanso' : `Minuto ${displayMinute(m)}`} · Partido pausado</p>
+            <h3 className="font-heading text-lg font-semibold text-text-primary">{tr('Centro táctico')}</h3>
+            <p className="text-xs text-text-muted">{m.phase === 'half_time' ? tr('Descanso') : `${tr('Minuto')} ${displayMinute(m)}`} · {tr('Partido pausado')}</p>
           </div>
           <button type="button" onClick={onClose} className="w-9 h-9 inline-flex items-center justify-center rounded-full text-text-secondary hover:bg-surface-700"><XIcon /></button>
         </div>
         {injuredPid && <div className="mx-5 mt-4 rounded-2xl border border-accent-red/30 bg-accent-red/10 px-4 py-2.5 text-sm text-accent-red"><b>{m.players[injuredPid].name}</b> se ha lesionado{m.pendingInjury.name ? <>: <b>{m.pendingInjury.name.toLowerCase()}</b>{m.pendingInjury.days ? `, baja estimada de ${spanText(m.pendingInjury.days)}` : ''}</> : ''}. Realiza una sustitución.</div>}
         <div className="flex gap-1.5 px-5 pt-3 pb-1">
-          {[['subs', 'Sustituciones'], ['tactics', 'Táctica']].map(([k, l]) => <button key={k} type="button" onClick={() => setTab(k)} className={cx('px-4 h-8 rounded-full text-xs font-semibold border transition-colors', tab === k ? 'bg-text-primary text-surface-900 border-transparent' : 'text-text-secondary border-border-strong hover:bg-surface-700')}>{l}</button>)}
+          {[['subs', 'Sustituciones'], ['tactics', 'Táctica']].map(([k, l]) => <button key={k} type="button" onClick={() => setTab(k)} className={cx('px-4 h-8 rounded-full text-xs font-semibold border transition-colors', tab === k ? 'bg-text-primary text-surface-900 border-transparent' : 'text-text-secondary border-border-strong hover:bg-surface-700')}>{tr(l)}</button>)}
         </div>
         {tab === 'subs' && (
           <div className="p-5">
@@ -622,19 +623,19 @@ function TacticalCenter({ m, side, initialTab, onClose, bump, autoSubs, onAutoSu
               </span>
               <input type="checkbox" className="sr-only" checked={!!autoSubs} onChange={(e) => onAutoSubs?.(e.target.checked)} data-testid="auto-subs-tc" />
               <span className="min-w-0">
-                <span className="block text-sm font-semibold text-text-primary">Cambios automáticos</span>
-                <span className="block text-[11px] text-text-muted">{autoSubs ? 'El ayudante hace los cambios: cansados, lesionados y, si vas perdiendo, más ataque.' : 'Desactivado: los cambios los haces tú.'}</span>
+                <span className="block text-sm font-semibold text-text-primary">{tr('Cambios automáticos')}</span>
+                <span className="block text-[11px] text-text-muted">{tr(autoSubs ? 'El ayudante hace los cambios: cansados, lesionados y, si vas perdiendo, más ataque.' : 'Desactivado: los cambios los haces tú.')}</span>
               </span>
             </label>
             <div className="flex flex-wrap items-center gap-3 text-xs text-text-muted mb-4">
-              <span>Cambios: <b className="text-text-primary">{info.used}/{info.max}</b></span>
-              <span>Ventanas: <b className="text-text-primary">{info.windows}/{info.maxWindows}</b></span>
-              {atHT && <span className="text-accent-green">Descanso — ventana de sustitución gratuita</span>}
-              {!allowed && <span className="text-accent-red">Límite de sustituciones alcanzado</span>}
+              <span>{tr('Cambios')}: <b className="text-text-primary">{info.used}/{info.max}</b></span>
+              <span>{tr('Ventanas')}: <b className="text-text-primary">{info.windows}/{info.maxWindows}</b></span>
+              {atHT && <span className="text-accent-green">{tr('Descanso — ventana de sustitución gratuita')}</span>}
+              {!allowed && <span className="text-accent-red">{tr('Límite de sustituciones alcanzado')}</span>}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <div className="text-[11px] font-semibold text-accent-red mb-2">Sale</div>
+                <div className="text-[11px] font-semibold text-accent-red mb-2">{tr('Sale')}</div>
                 <ul className="space-y-1">
                   {s.onPitch.map((sl) => {
                     const p = m.players[sl.pid]
@@ -653,7 +654,7 @@ function TacticalCenter({ m, side, initialTab, onClose, bump, autoSubs, onAutoSu
                 </ul>
               </div>
               <div>
-                <div className="text-[11px] font-semibold text-accent-green mb-2">Entra</div>
+                <div className="text-[11px] font-semibold text-accent-green mb-2">{tr('Entra')}</div>
                 <ul className="space-y-1 max-h-[380px] overflow-y-auto">
                   {bench.map((pid) => {
                     const p = m.players[pid]
@@ -669,21 +670,21 @@ function TacticalCenter({ m, side, initialTab, onClose, bump, autoSubs, onAutoSu
                       </li>
                     )
                   })}
-                  {bench.length === 0 && <li className="text-sm text-text-muted py-4 text-center">No quedan suplentes.</li>}
+                  {bench.length === 0 && <li className="text-sm text-text-muted py-4 text-center">{tr('No quedan suplentes.')}</li>}
                 </ul>
               </div>
             </div>
             <div className="mt-5 flex justify-end gap-2">
-              <Button variant="secondary" size="sm" onClick={onClose} disabled={!!injuredPid && allowed && bench.length > 0}>Cerrar</Button>
-              <Button size="sm" onClick={confirmSub} disabled={!outP || !inP || !allowed}>Confirmar cambio</Button>
+              <Button variant="secondary" size="sm" onClick={onClose} disabled={!!injuredPid && allowed && bench.length > 0}>{tr('Cerrar')}</Button>
+              <Button size="sm" onClick={confirmSub} disabled={!outP || !inP || !allowed}>{tr('Confirmar cambio')}</Button>
             </div>
-            {injuredPid && <div className="mt-2 text-right"><button type="button" className="text-[11px] text-text-muted underline" onClick={() => { m.pendingInjury = null; bump(); onClose() }}>Seguir con el jugador tocado</button></div>}
+            {injuredPid && <div className="mt-2 text-right"><button type="button" className="text-[11px] text-text-muted underline" onClick={() => { m.pendingInjury = null; bump(); onClose() }}>{tr('Seguir con el jugador tocado')}</button></div>}
           </div>
         )}
         {tab === 'tactics' && (
           <div className="p-5 space-y-4">
             <div>
-              <div className="text-xs font-semibold text-text-secondary mb-1.5">Formación</div>
+              <div className="text-xs font-semibold text-text-secondary mb-1.5">{tr('Formación')}</div>
               <div className="grid grid-cols-5 gap-1.5">
                 {FORMATION_KEYS.map((f) => <button key={f} type="button" onClick={() => setTac((t) => ({ ...t, formation: f }))} className={cx('py-2 rounded-lg text-xs font-heading font-bold border', tac.formation === f ? 'bg-accent text-on-accent border-accent' : 'border-border-strong text-text-secondary hover:bg-surface-700')}>{f}</button>)}
               </div>
@@ -691,14 +692,14 @@ function TacticalCenter({ m, side, initialTab, onClose, bump, autoSubs, onAutoSu
             </div>
             {[['mentality', 'Mentalidad', MENTALITIES], ['style', 'Estilo de juego', STYLES], ['pressing', 'Presión', PRESSING], ['defLine', 'Línea defensiva', DEFLINES]].map(([k, l, opts]) => (
               <div key={k}>
-                <div className="text-xs font-semibold text-text-secondary mb-1.5">{l}</div>
-                <Segmented options={Object.entries(opts).map(([id, o]) => ({ id, label: o.label }))} value={tac[k]} onChange={(v) => setTac((t) => ({ ...t, [k]: v }))} size="sm" className="flex-wrap" />
+                <div className="text-xs font-semibold text-text-secondary mb-1.5">{tr(l)}</div>
+                <Segmented options={Object.entries(opts).map(([id, o]) => ({ id, label: tr(o.label) }))} value={tac[k]} onChange={(v) => setTac((t) => ({ ...t, [k]: v }))} size="sm" className="flex-wrap" />
                 <p className="text-[11px] text-text-muted mt-1">{opts[tac[k]].summary}</p>
               </div>
             ))}
             <div className="flex justify-end gap-2 pt-2">
-              <Button variant="secondary" size="sm" onClick={onClose}>Cancelar</Button>
-              <Button size="sm" onClick={apply}>Aplicar cambios</Button>
+              <Button variant="secondary" size="sm" onClick={onClose}>{tr('Cancelar')}</Button>
+              <Button size="sm" onClick={apply}>{tr('Aplicar cambios')}</Button>
             </div>
           </div>
         )}

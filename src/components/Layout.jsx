@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useBackLayer } from '../lib/backstack'
 import { useGame } from '../store'
+import { tr } from '../lib/interfaceTranslations'
 import { LEAGUES } from '../game/world/data'
 import { Crest, Wordmark, BrandMark, cx, CalIcon, ChevronRight, ChevronDown, SunIcon, MoonIcon, BellIcon, MenuIcon, FastIcon, HomeIcon, UsersIcon, PitchIcon, TrophyIcon, XIcon, SwapIcon, ShieldIcon, ChartIcon, CoinIcon, SearchIcon, InboxIcon, BallIcon } from './ui'
 import { fmtDateLong, fmtDateShort, fmtWeekday, capitalize } from '../game/utils'
@@ -47,7 +48,7 @@ export function AppBar() {
 
 // ───────────── Menú lateral (escritorio) ─────────────
 export function Sidebar() {
-  const { state, route, navigate, setModal } = useGame()
+  const { state, route, navigate, setModal, goSlots } = useGame()
   const [menu, setMenu] = useState(false)
   const club = state.clubs[state.clubId]
   const [top, sub] = route.path.split('/')
@@ -74,7 +75,7 @@ export function Sidebar() {
                 className={cx('w-full flex items-center gap-3 px-3 h-10 rounded-xl text-[13.5px] font-semibold transition-colors',
                   active ? 'bg-accent/12 text-text-primary' : 'text-text-secondary hover:text-text-primary hover:bg-surface-700/70')}>
                 <Icon className={cx('w-[18px] h-[18px]', active ? 'text-accent' : '')} />
-                <span className="flex-1 text-left">{n.label}</span>
+                <span className="flex-1 text-left">{tr(n.label)}</span>
                 {badge && <span className="min-w-5 h-5 px-1.5 rounded-full bg-accent-gold text-[#2b1b00] text-[10px] font-bold flex items-center justify-center">{badge}</span>}
                 {n.items && <ChevronDown className={cx('w-3.5 h-3.5 transition-transform', active ? 'rotate-0 text-text-muted' : '-rotate-90 text-text-faint')} />}
               </button>
@@ -85,7 +86,7 @@ export function Sidebar() {
                     return (
                       <button key={id} type="button" onClick={() => navigate(id)}
                         className={cx('w-full text-left px-3 h-8 rounded-lg text-[13px] transition-colors', on ? 'text-accent font-bold' : 'text-text-muted hover:text-text-primary font-medium')}>
-                        {label}
+                        {tr(label)}
                       </button>
                     )
                   })}
@@ -97,7 +98,7 @@ export function Sidebar() {
       </nav>
       <div className="p-3 border-t border-border-default space-y-1">
         <button type="button" onClick={() => setModal({ type: 'inbox' })} className="w-full flex items-center gap-3 px-3 h-10 rounded-xl text-[13.5px] font-semibold text-text-secondary hover:text-text-primary hover:bg-surface-700/70">
-          <InboxIcon className="w-[18px] h-[18px]" /><span className="flex-1 text-left">Bandeja de entrada</span>
+          <InboxIcon className="w-[18px] h-[18px]" /><span className="flex-1 text-left">{tr('Bandeja de entrada')}</span>
           {unread > 0 && <span className="min-w-5 h-5 px-1.5 rounded-full bg-accent text-on-accent text-[10px] font-bold flex items-center justify-center">{unread > 99 ? '99+' : unread}</span>}
         </button>
         <div className="relative flex items-center gap-1">
@@ -113,8 +114,9 @@ export function Sidebar() {
             <>
               <div className="fixed inset-0 z-40" onClick={() => setMenu(false)} />
               <div className="absolute bottom-full left-0 right-0 z-50 mb-2 rounded-2xl shadow-2xl bg-surface-800 border border-border-strong p-1.5 animate-slide-up">
-                <button type="button" className="block w-full text-left px-3 py-2 rounded-xl text-sm text-text-body hover:bg-surface-700" onClick={() => { setMenu(false); navigate('temporada') }}>Historial y temporada</button>
-                <button type="button" className="block w-full text-left px-3 py-2 rounded-xl text-sm text-accent-red hover:bg-surface-700" onClick={() => { setMenu(false); setModal({ type: 'confirmReset' }) }}>Nueva partida…</button>
+                <button type="button" className="block w-full text-left px-3 py-2 rounded-xl text-sm text-text-body hover:bg-surface-700" onClick={() => { setMenu(false); navigate('temporada') }}>{tr('Historial y temporada')}</button>
+                <button type="button" className="block w-full text-left px-3 py-2 rounded-xl text-sm text-text-body hover:bg-surface-700" onClick={() => { setMenu(false); goSlots() }}>{tr('Cambiar de carrera')}</button>
+                <button type="button" className="block w-full text-left px-3 py-2 rounded-xl text-sm text-accent-red hover:bg-surface-700" onClick={() => { setMenu(false); setModal({ type: 'confirmReset' }) }}>{tr('Nueva partida…')}</button>
               </div>
             </>
           )}
@@ -211,12 +213,12 @@ export function BottomNav() {
           return (
             <button key={it.id} type="button" onClick={() => navigate(it.id)} className="flex flex-col items-center gap-1 py-1 text-[10px] font-semibold">
               <span className={cx('h-7 w-12 max-[319px]:w-10 rounded-full flex items-center justify-center transition-colors', active ? 'bg-accent text-on-accent' : 'text-text-muted')}><Icon className="w-[18px] h-[18px]" /></span>
-              <span className={active ? 'text-text-primary' : 'text-text-muted'}>{it.label}</span>
+              <span className={active ? 'text-text-primary' : 'text-text-muted'}>{tr(it.label)}</span>
             </button>
           )
         })}
         <button type="button" onClick={() => setModal({ type: 'more' })} className="flex flex-col items-center gap-1 py-1 text-[10px] font-semibold text-text-muted">
-          <span className="h-7 w-12 max-[319px]:w-10 rounded-full flex items-center justify-center"><MenuIcon className="w-[18px] h-[18px]" /></span>Más
+          <span className="h-7 w-12 max-[319px]:w-10 rounded-full flex items-center justify-center"><MenuIcon className="w-[18px] h-[18px]" /></span>{tr('Más')}
         </button>
       </div>
     </nav>
@@ -224,7 +226,7 @@ export function BottomNav() {
 }
 
 export function MoreSheet({ onClose }) {
-  const { navigate, setModal, state } = useGame()
+  const { navigate, setModal, state, goSlots } = useGame()
   useBackLayer(true, onClose) // botón «atrás» del móvil: cierra el menú
   const go = (p) => { onClose(); navigate(p) }
   const links = [
@@ -237,17 +239,18 @@ export function MoreSheet({ onClose }) {
       <div className="absolute bottom-0 inset-x-0 bg-surface-800 border-t border-border-strong rounded-t-3xl p-4 pb-8 animate-slide-up">
         <div className="mx-auto w-10 h-1 rounded-full bg-surface-600 mb-4" />
         <div className="flex items-center justify-between mb-3 px-1">
-          <span className="font-heading text-base font-bold text-text-primary">Más opciones</span>
+          <span className="font-heading text-base font-bold text-text-primary">{tr('Más opciones')}</span>
           <div className="flex items-center gap-1"><ThemeToggle /><button type="button" onClick={onClose} className="w-9 h-9 inline-flex items-center justify-center rounded-full text-text-muted hover:bg-surface-700" aria-label="Cerrar"><XIcon /></button></div>
         </div>
         <div className="grid grid-cols-3 gap-2">
           {links.map(([p, l, Icon]) => (
             <button key={p} type="button" onClick={() => go(p)} className="rounded-2xl border border-border-default bg-surface-700/50 py-3 flex flex-col items-center gap-1.5 text-xs font-semibold text-text-body">
-              <Icon className="w-5 h-5 text-text-secondary" />{l}
+              <Icon className="w-5 h-5 text-text-secondary" />{tr(l)}
             </button>
           ))}
           <button type="button" onClick={() => { onClose(); setModal({ type: 'inbox' }) }} className="rounded-2xl border border-border-default bg-surface-700/50 py-3 flex flex-col items-center gap-1.5 text-xs font-semibold text-text-body"><InboxIcon className="w-5 h-5 text-text-secondary" />Bandeja</button>
-          <button type="button" onClick={() => { onClose(); setModal({ type: 'backup' }) }} className="col-span-3 rounded-2xl border border-border-default bg-surface-700/50 py-3 text-xs font-semibold text-text-body" data-testid="more-backup">Copia de seguridad y ayuda</button>
+          <button type="button" onClick={() => { onClose(); setModal({ type: 'backup' }) }} className="col-span-3 rounded-2xl border border-border-default bg-surface-700/50 py-3 text-xs font-semibold text-text-body" data-testid="more-backup">{tr('Copia de seguridad y ayuda')}</button>
+          <button type="button" onClick={() => { onClose(); goSlots() }} className="col-span-3 rounded-2xl border border-border-default bg-surface-700/50 py-3 text-xs font-semibold text-text-body">{tr('Cambiar de carrera')}</button>
           <button type="button" onClick={() => { onClose(); setModal({ type: 'confirmReset' }) }} className="col-span-3 rounded-2xl border border-border-default bg-surface-700/50 py-3 text-xs font-semibold text-accent-red">Nueva partida…{state ? '' : ''}</button>
         </div>
       </div>
@@ -271,11 +274,4 @@ export function Toasts() {
   )
 }
 
-export function Footer() {
-  return (
-    <footer className="max-w-7xl mx-auto px-4 lg:px-8 py-8 text-[11px] text-text-faint flex flex-wrap items-center justify-between gap-2">
-      <span className="inline-flex items-center gap-2"><BrandMark className="w-4 h-4 rounded-[5px]" textClass="text-[8px]" />Míster FC · Simulador de gestión futbolística</span>
-      <span>{LEAGUES.length} ligas de {new Set(LEAGUES.map((l) => l.country)).size} países con plantillas reales (noviembre de 2026). Escudos propiedad de sus respectivos clubes.</span>
-    </footer>
-  )
-}
+export function Footer() { return null }

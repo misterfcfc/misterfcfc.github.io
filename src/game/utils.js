@@ -1,3 +1,4 @@
+import { currentLocale } from '../lib/interfaceTranslations'
 import { MONTHS, MONTHS_SHORT, WEEKDAYS, WEEKDAYS_SHORT } from './constants'
 
 // ───────────── Aleatoriedad ─────────────
@@ -53,17 +54,17 @@ export function money(v, opts = {}) {
   return sign + '€' + s
 }
 function trimZero(s) { return s.replace(/\.?0+$/, '').replace('.', ',') }
-export const fmtInt = (n) => Math.round(n || 0).toLocaleString('es-ES')
+export const fmtInt = (n) => Math.round(n || 0).toLocaleString(currentLocale())
 
 // ───────────── Fechas (ISO yyyy-mm-dd) ─────────────
 export function parseISO(s) { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)) }
 export function toISO(dt) { return dt.toISOString().slice(0, 10) }
 export function addDays(s, n) { const d = parseISO(s); d.setUTCDate(d.getUTCDate() + n); return toISO(d) }
 export function daysBetween(a, b) { return Math.round((parseISO(b) - parseISO(a)) / 86400000) }
-export function fmtDateLong(s) { const d = parseISO(s); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}` }
+export function fmtDateLong(s) { const d = parseISO(s); return currentLocale() === 'es-ES' ? `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}` : new Intl.DateTimeFormat(currentLocale(), { day:'numeric', month:'long', year:'numeric', timeZone:'UTC' }).format(d) }
 export function fmtDateHeader(s) { return fmtDateLong(s).toUpperCase() }
-export function fmtDateShort(s) { const d = parseISO(s); return `${d.getUTCDate()} ${MONTHS_SHORT[d.getUTCMonth()]}` }
-export function fmtWeekday(s, short = true) { const d = parseISO(s); return (short ? WEEKDAYS_SHORT : WEEKDAYS)[d.getUTCDay()] }
+export function fmtDateShort(s) { const d = parseISO(s); return currentLocale() === 'es-ES' ? `${d.getUTCDate()} ${MONTHS_SHORT[d.getUTCMonth()]}` : new Intl.DateTimeFormat(currentLocale(), { day:'numeric', month:'short', timeZone:'UTC' }).format(d) }
+export function fmtWeekday(s, short = true) { const d = parseISO(s); return currentLocale() === 'es-ES' ? (short ? WEEKDAYS_SHORT : WEEKDAYS)[d.getUTCDay()] : new Intl.DateTimeFormat(currentLocale(), { weekday:short ? 'short' : 'long', timeZone:'UTC' }).format(d) }
 export function fmtDateWeek(s) { return `${capitalize(fmtWeekday(s))} ${fmtDateShort(s)}` }
 export const capitalize = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s)
 // ───────────── Lesiones: qué tiene y cuánto le queda ─────────────

@@ -42,6 +42,23 @@ export async function idbGet(key) {
   })
 }
 
+// Para elegir ranura es esencial distinguir entre «vacía» y «no se ha podido leer».
+export async function idbReadChecked(key) {
+  const db = await openDB()
+  if (!db) return { ok: false, value: null }
+  return new Promise(resolve => {
+    let done = false
+    const finish = (ok, value = null) => { if (done) return; done = true; clearTimeout(timer); resolve({ ok, value }) }
+    const timer = setTimeout(() => finish(false), 10000)
+    try {
+      const tx = db.transaction(STORE, 'readonly'), r = tx.objectStore(STORE).get(key)
+      r.onsuccess = () => finish(true, r.result ?? null)
+      r.onerror = () => finish(false)
+      tx.onabort = () => finish(false)
+    } catch { finish(false) }
+  })
+}
+
 export async function idbSet(key, value) {
   const db = await openDB()
   if (!db) { mem.set(key, value); return false }
