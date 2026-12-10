@@ -107,6 +107,8 @@ export function GameProvider({ children }) {
   const [live, setLive] = useState(null)
   const saveTimer = useRef(null)
   const [saveProblem, setSaveProblem] = useState(false)
+  const [switchSaving, setSwitchSaving] = useState(false)
+  const switchInFlight = useRef(false)
   const activeSlot = useRef(selectedSlot())
   const currentKey = () => slotKey(activeSlot.current)
   const saveQueue = useRef(null)
@@ -487,9 +489,18 @@ export function GameProvider({ children }) {
     }
   }, [state])
 
-  // Desde la portada no hay partida en memoria: abrir la seleccionada sin recargar todo el mundo y los escudos.
+  // Al entrar desde una carrera, primero se confirma su guardado; nunca se cambia la clave con escrituras pendientes.
   const openSlot = async (n) => {
-    if (stateRef.current || n < 1 || n > 3 || !Number.isInteger(n)) return false
+    if (n < 1 || n > 3 || !Number.isInteger(n) || switchInFlight.current) return false
+    if (stateRef.current) {
+      if (pendingSave.current !== undefined) return false
+      if (!selectSlot(n)) return false
+      if (n === activeSlot.current) { setScreen('play'); return true }
+      // Al cambiar de mundo hay que recuperar la base de jugadores liberada para no mezclar carreras.
+      window.location.hash = '#/inicio'
+      window.location.reload()
+      return true
+    }
     try {
       const { ok, value } = await idbReadChecked(slotKey(n))
       if (!ok) return false
@@ -504,13 +515,34 @@ export function GameProvider({ children }) {
     } catch (e) { logEvent('error', `Abrir carrera: ${e?.message || e}`, errInfo(e)); return false }
   }
   const goSlots = async () => {
-    if (busy) return
-    if (stateRef.current && !(await saveNow())) return
-    try { sessionStorage.setItem('misterfc:screen', 'slots') } catch { toast('No se pueden cambiar las ranuras en este navegador.', 'error'); return }
-    window.location.reload()
+    if (busy || switchInFlight.current) return
+    try {
+      // Verificar primero que el navegador permite recordar el cambio, sin abandonar aún la carrera.
+      const test = sessionStorage.getItem('misterfc:screen')
+      sessionStorage.setItem('misterfc:screen', test || 'play')
+    } catch { toast('No se pueden cambiar las ranuras en este navegador.', 'error'); return }
+    const dirty = pendingSave.current !== undefined
+    switchInFlight.current = dirty
+    setSwitchSaving(dirty)
+    setScreen('slots') // mostrar el selector sin recargar ni reconstruir el mundo
+    if (dirty) {
+      // Dar tiempo a pintar el aviso antes de empaquetar la partida; ninguna ranura se puede abrir hasta confirmar.
+      await later(() => null, 40)
+      const ok = await saveNow()
+      switchInFlight.current = false
+      setSwitchSaving(false)
+      if (!ok) {
+        setScreen('play')
+        toast('No se ha podido guardar la carrera. No se ha cambiado de partida; revisa el aviso de guardado.', 'error')
+        return
+      }
+    }
+    try { sessionStorage.setItem('misterfc:screen', 'slots') } catch {
+      setScreen('play'); toast('No se pueden cambiar las ranuras en este navegador.', 'error')
+    }
   }
   const value = {
-    activeSlot: activeSlot.current, screen, openSlot, goSlots, state, loaded, loadError, busy, saveProblem, act, actSync, startCareer, deleteCareer, route, navigate, theme, toggleTheme,
+    activeSlot: activeSlot.current, screen, openSlot, goSlots, switchSaving, state, loaded, loadError, busy, saveProblem, act, actSync, startCareer, deleteCareer, route, navigate, theme, toggleTheme,
     modal, setModal, openPlayer: (pid) => setModal({ type: 'player', pid }), toast, toasts,
     continueGame, kickOff, live, setLive, finishLive, derived, nextSeason, saveNow, exportCareer, importCareer,
   }
