@@ -59,6 +59,39 @@ export async function idbReadChecked(key) {
   })
 }
 
+const summaryKey = key => `${key}:summary:v1`
+const summarize = s => s ? { clubId: s.clubId, club: s.clubs?.[s.clubId]?.name || 'Equipo', manager: s.manager?.name || 'Míster', year: s.seasonYear, date: s.date } : null
+// getKey y resumen en una transacción coherente. Las partidas antiguas no tienen resumen: se lee la partida real.
+// No se utiliza nunca el resumen para decidir si una ranura existe ni para reemplazar el guardado.
+export async function idbReadSummary(key) {
+  const db = await openDB()
+  if (!db) return { ok: false, value: null }
+  return new Promise(resolve => {
+    let tx, done = false, result = null
+    const finish = (ok) => { if (done) return; done = true; clearTimeout(timer); resolve({ ok, value: result }) }
+    const timer = setTimeout(() => { try { tx?.abort() } catch {} finish(false) }, 10000)
+    try {
+      tx = db.transaction(STORE, 'readonly')
+      const store = tx.objectStore(STORE)
+      const exists = store.getKey(key)
+      const meta = store.get(summaryKey(key))
+      exists.onsuccess = () => {
+        if (exists.result === undefined) return
+        // Ambos requests están ordenados en la transacción. Si el resumen aún no llegó, se decide en su onsuccess.
+      }
+      meta.onsuccess = () => {
+        if (exists.result === undefined) return
+        if (meta.result?.v === 1) { result = meta.result.data; return }
+        const raw = store.get(key)
+        raw.onsuccess = () => { result = summarize(raw.result) }
+      }
+      tx.oncomplete = () => finish(true)
+      tx.onerror = () => finish(false)
+      tx.onabort = () => finish(false)
+    } catch { finish(false) }
+  })
+}
+
 export async function idbSet(key, value) {
   const db = await openDB()
   if (!db) { mem.set(key, value); return false }
@@ -75,6 +108,8 @@ export async function idbSet(key, value) {
     try {
       tx = db.transaction(STORE, 'readwrite')
       tx.objectStore(STORE).put(value, key)
+      // Resumen y partida se confirman o se cancelan juntos, sin afectar a la clave histórica.
+      if (key.startsWith('misterfc:career:v3')) tx.objectStore(STORE).put({ v: 1, data: summarize(value) }, summaryKey(key))
       tx.oncomplete = () => finish(true)
       tx.onerror = () => finish(false)
       tx.onabort = () => finish(false)
@@ -92,6 +127,7 @@ export async function idbDel(key) {
     try {
       tx = db.transaction(STORE, 'readwrite')
       tx.objectStore(STORE).delete(key)
+      if (key.startsWith('misterfc:career:v3')) tx.objectStore(STORE).delete(summaryKey(key))
       tx.oncomplete = () => finish(true)
       tx.onerror = () => finish(false)
       tx.onabort = () => finish(false)

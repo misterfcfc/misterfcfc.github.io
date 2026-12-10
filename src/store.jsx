@@ -10,7 +10,7 @@ import { logEvent } from './lib/diag'
 import { onGameIssue } from './game/issues'
 import { idbGet, idbSet, idbDel, idbReadChecked, packState, unpackState } from './lib/save'
 import { createSaveQueue } from './lib/saveQueue'
-import { selectedSlot, slotKey } from './lib/slots'
+import { selectedSlot, selectSlot, slotKey } from './lib/slots'
 import { pruneSeasonEvents } from './game/randomEvents'
 import { exportSaveBlob, downloadBlob, saveFileName, readSaveFile } from './lib/backup'
 import { onLayerEntry } from './lib/backstack'
@@ -96,6 +96,7 @@ const later = (fn, ms = 30) => new Promise((resolve, reject) => setTimeout(() =>
 
 export function GameProvider({ children }) {
   const [state, setState] = useState(null)
+  const [screen, setScreen] = useState(() => { try { return sessionStorage.getItem('misterfc:screen') || 'cover' } catch { return 'cover' } })
   const [loaded, setLoaded] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const [busy, setBusy] = useState(null)
@@ -106,15 +107,19 @@ export function GameProvider({ children }) {
   const [live, setLive] = useState(null)
   const saveTimer = useRef(null)
   const [saveProblem, setSaveProblem] = useState(false)
-  const activeSlot = useRef(selectedSlot()).current
-  const currentKey = slotKey(activeSlot)
+  const activeSlot = useRef(selectedSlot())
+  const currentKey = () => slotKey(activeSlot.current)
   const saveQueue = useRef(null)
-  if (!saveQueue.current) saveQueue.current = createSaveQueue(async (snapshot) => snapshot === null ? idbDel(currentKey) : idbSet(currentKey, snapshot))
+  if (!saveQueue.current) saveQueue.current = createSaveQueue(async (snapshot) => snapshot === null ? idbDel(currentKey()) : idbSet(currentKey(), snapshot))
   const stateRef = useRef(state)
 
   useEffect(() => {
     let alive = true
-    idbReadChecked(currentKey).then(({ ok, value }) => {
+    // Portada y selector no necesitan reconstruir una carrera completa. Se carga solo después de elegir ranura.
+    let screen = 'cover'
+    try { screen = sessionStorage.getItem('misterfc:screen') || 'cover' } catch { /* portada */ }
+    if (screen !== 'play') { setLoaded(true); return () => { alive = false } }
+    idbReadChecked(currentKey()).then(({ ok, value }) => {
       if (!alive) return
       if (!ok) { setLoadError(true); setLoaded(true); return }
       try {
@@ -434,7 +439,7 @@ export function GameProvider({ children }) {
     let ok = false
     const year = stateRef.current.seasonYear
     // la partida guardada justo antes de pulsar (si es la misma temporada terminada)
-    const restorePoint = async () => { const s = await loadSave(currentKey); return s?.seasonOver && s.seasonYear === year ? s : null }
+    const restorePoint = async () => { const s = await loadSave(currentKey()); return s?.seasonOver && s.seasonYear === year ? s : null }
     try {
       // si quedaba algo por guardar (p. ej. el club elegido), se guarda ya: es el punto de vuelta si algo fallara
       if (pendingSave.current !== undefined && !(await saveNow())) { toast('No se ha podido guardar antes del cambio de temporada. Reinténtalo o haz una copia de seguridad.', 'error'); return }
@@ -482,6 +487,22 @@ export function GameProvider({ children }) {
     }
   }, [state])
 
+  // Desde la portada no hay partida en memoria: abrir la seleccionada sin recargar todo el mundo y los escudos.
+  const openSlot = async (n) => {
+    if (stateRef.current || n < 1 || n > 3 || !Number.isInteger(n)) return false
+    try {
+      const { ok, value } = await idbReadChecked(slotKey(n))
+      if (!ok) return false
+      const s = value ? await later(() => prepareSave(value), 20) : null
+      if (value && !s) return false
+      if (!selectSlot(n)) return false
+      activeSlot.current = n
+      if (s) { stateRef.current = s; setState({ ...s }); releaseBasePlayers() }
+      navigate(s ? 'inicio' : 'nueva')
+      setScreen('play')
+      return true
+    } catch (e) { logEvent('error', `Abrir carrera: ${e?.message || e}`, errInfo(e)); return false }
+  }
   const goSlots = async () => {
     if (busy) return
     if (stateRef.current && !(await saveNow())) return
@@ -489,7 +510,7 @@ export function GameProvider({ children }) {
     window.location.reload()
   }
   const value = {
-    activeSlot, goSlots, state, loaded, loadError, busy, saveProblem, act, actSync, startCareer, deleteCareer, route, navigate, theme, toggleTheme,
+    activeSlot: activeSlot.current, screen, openSlot, goSlots, state, loaded, loadError, busy, saveProblem, act, actSync, startCareer, deleteCareer, route, navigate, theme, toggleTheme,
     modal, setModal, openPlayer: (pid) => setModal({ type: 'player', pid }), toast, toasts,
     continueGame, kickOff, live, setLive, finishLive, derived, nextSeason, saveNow, exportCareer, importCareer,
   }

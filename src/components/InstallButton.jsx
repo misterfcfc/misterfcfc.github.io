@@ -13,17 +13,30 @@ export default function InstallButton() {
   const [installed, setInstalled] = useState(() => inApp() || !!window.__mfcInstalledNow)
   const [open, setOpen] = useState(false)
   const [ready, setReady] = useState(() => offlineStatus())
-  const [offered, setOffered] = useState(() => !!window.__mfcInstallPrompt)
+  const [relatedInstalled, setRelatedInstalled] = useState(() => typeof navigator.getInstalledRelatedApps === 'function' ? null : false)
   useEffect(() => {
-    const changed = () => { setInstalled(inApp() || !!window.__mfcInstalledNow); setOffered(!!window.__mfcInstallPrompt) }
+    let alive = true
+    // Solo una respuesta positiva es prueba. Un navegador sin esta API no puede detectar instalaciones externas.
+    const checkRelated = async () => {
+      if (typeof navigator.getInstalledRelatedApps !== 'function') return
+      try {
+        const apps = await Promise.race([navigator.getInstalledRelatedApps(), new Promise(resolve => setTimeout(() => resolve([]), 2500))])
+        if (alive) setRelatedInstalled(apps.some(app => app.platform === 'webapp'))
+      } catch { if (alive) setRelatedInstalled(false) }
+    }
+    const changed = () => { setInstalled(inApp() || !!window.__mfcInstalledNow); checkRelated() }
+    const onVisible = () => { if (document.visibilityState === 'visible') checkRelated() }
+    checkRelated()
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', checkRelated)
     const offline = () => setReady(offlineStatus())
     const media = window.matchMedia?.('(display-mode: standalone)')
     window.addEventListener('mfc-install-ready', changed)
     window.addEventListener(OFFLINE_EVENT, offline)
     media?.addEventListener?.('change', changed)
-    return () => { window.removeEventListener('mfc-install-ready', changed); window.removeEventListener(OFFLINE_EVENT, offline); media?.removeEventListener?.('change', changed) }
+    return () => { alive = false; document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('focus', checkRelated); window.removeEventListener('mfc-install-ready', changed); window.removeEventListener(OFFLINE_EVENT, offline); media?.removeEventListener?.('change', changed) }
   }, [])
-  if (!isWeb() || installed) return null
+  if (!isWeb() || installed || relatedInstalled !== false) return null
   const install = async () => {
     const prompt = window.__mfcInstallPrompt
     if (!prompt) { setOpen(true); return }
@@ -33,7 +46,7 @@ export default function InstallButton() {
       const choice = await prompt.userChoice
       if (choice?.outcome === 'accepted') { setInstalled(true); return }
     } catch { /* el navegador ya no acepta este aviso; se enseñan los pasos manuales */ }
-    setOffered(false); setOpen(true)
+    setOpen(true)
   }
   const ios = isIOS()
   return <>

@@ -150,9 +150,8 @@ function CrashNotice() {
   return null
 }
 
-const initialScreen = (() => { try { return sessionStorage.getItem('misterfc:screen') || 'cover' } catch { return 'cover' } })()
 export default function App() {
-  const { state, loaded, loadError, route, live, navigate } = useGame()
+  const { state, loaded, loadError, screen, route, live, navigate } = useGame()
   useEffect(() => {
     if (!loaded || loadError) return
     if (!state && route.path !== 'nueva') navigate('nueva')
@@ -166,7 +165,7 @@ export default function App() {
     </div>
   )
   if (loadError) return <main role="alert" className="min-h-dvh-safe flex flex-col items-center justify-center px-6 text-center text-text-primary gap-4"><h1 className="text-xl font-bold">No se ha podido leer tu partida</h1><p className="max-w-md text-sm text-text-muted">No se ha borrado ninguna carrera. Comprueba los permisos de almacenamiento y vuelve a abrir el juego.</p><button className="rounded-full bg-accent text-on-accent px-6 py-3 font-bold" onClick={() => window.location.reload()}>Reintentar</button></main>
-  if (initialScreen !== 'play') return <Cover initial={initialScreen === 'slots' ? 'slots' : 'cover'} />
+  if (screen !== 'play') return <Cover initial={screen === 'slots' ? 'slots' : 'cover'} />
   if (!state) return (<><ThemeController /><AppBar /><NewGame /><Footer /><Modals /><Toasts /><BusyOverlay /><ClubEventNotice /><SaveWarning /><UpdateBanner /><CrashNotice /></>)
   if (route.path === 'partido' && live) return (<><ThemeController /><SafeBoundary name="partido en directo" fallback={() => <LiveFallback />}><LiveMatch /></SafeBoundary><Modals /><Toasts /><BusyOverlay /><ClubEventNotice /><SaveWarning /></>)
 

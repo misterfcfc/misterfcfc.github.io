@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BrandMark, Crest } from './ui'
-import { idbReadChecked } from '../lib/save'
-import { slotKey, selectSlot } from '../lib/slots'
+import { idbReadSummary } from '../lib/save'
+import { slotKey } from '../lib/slots'
 import { useGame } from '../store'
 import stadium from '../assets/cover-stadium.jpg'
 import InstallButton from './InstallButton'
@@ -19,7 +19,7 @@ export default function Cover({ initial = 'cover' }) {
   const [slots, setSlots] = useState(null)
   const [error, setError] = useState('')
   const [opening, setOpening] = useState(false)
-  const { state, saveNow } = useGame()
+  const { openSlot } = useGame()
   useEffect(() => {
     if (view !== 'slots') return
     let live = true
@@ -27,10 +27,9 @@ export default function Cover({ initial = 'cover' }) {
     ;(async () => {
       const results = []
       for (let i = 1; i <= 3; i++) {
-        const result = await idbReadChecked(slotKey(i))
+        const result = await idbReadSummary(slotKey(i))
         if (!result.ok) { if (live) setError(t.error); return }
-        const s = result.value
-        results.push(s ? { clubId: s.clubId, club: s.clubs?.[s.clubId]?.name || 'Equipo', manager: s.manager?.name || 'Míster', year: s.seasonYear, date: s.date } : null)
+        results.push(result.value)
       }
       if (live) setSlots(results)
     })()
@@ -40,10 +39,7 @@ export default function Cover({ initial = 'cover' }) {
     if (opening || !slots || error) return
     setOpening(true)
     try {
-      if (state && !(await saveNow())) { setError(t.saveError); return }
-      if (!selectSlot(n)) { setError(t.storageError); return }
-      window.location.hash = '#/inicio'
-      window.location.reload()
+      if (!(await openSlot(n))) { setError('No se ha podido abrir la carrera. Comprueba el almacenamiento y vuelve a intentarlo.'); return }
     } finally { setOpening(false) }
   }
   return <main data-testid="portada" className="relative min-h-dvh-safe text-white overflow-hidden bg-[#07130e]" style={{backgroundImage:`linear-gradient(90deg, rgba(5,16,12,.96) 0%, rgba(5,18,13,.83) 48%, rgba(4,14,11,.48) 100%), linear-gradient(0deg, rgba(3,14,10,.83), transparent 48%), url(${stadium})`,backgroundSize:'cover',backgroundPosition:'center'}}>
