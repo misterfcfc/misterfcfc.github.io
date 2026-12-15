@@ -1,7 +1,7 @@
 // Pixeleven · service worker: el juego se puede abrir y jugar SIN INTERNET (icono en la pantalla de inicio, acceso
 // directo o la propia web), con la última versión que arrancó bien en ese móvil.
 //
-//  · index.html: primero la red (así llegan las versiones nuevas). Sin conexión, o si el servidor no contesta en 4 s,
+//  · index.html: primero la red (así llegan las versiones nuevas). Sin conexión, o si el servidor no contesta en 10 s,
 //    la copia guardada. Al entrar con «?v=<otra versión>» (botón «Actualizar») se espera más a la red (15 s).
 //  · data/world.bin y data/crests.json llevan en la dirección la huella de su contenido (?v=…): una dirección siempre
 //    tiene el mismo contenido, así que si ya están guardados se usan sin descargar nada (también al actualizar el juego,
@@ -21,8 +21,8 @@ const KEEP = [SHELL, NEXT, DATA, STATIC]
 const BASE = new URL('./', self.location.href).href
 const BASE_PATH = new URL(BASE).pathname
 const STATICS = ['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/pixeleven-icon-192.png', 'icons/pixeleven-icon-512.png', 'icons/pixeleven-maskable-512.png', 'icons/pixeleven-apple-touch-icon.png'].map((u) => new URL(u, BASE).href)
-const WAIT = 4000 // espera normal a la red antes de abrir la copia guardada
-const WAIT_UPDATE = 15000 // al pulsar «Actualizar» («?v=<otra versión>»)
+const WAIT = 10000 // espera normal a la red antes de abrir la copia guardada
+const WAIT_UPDATE = 20000 // al pulsar «Actualizar» («?v=<otra versión>»)
 const Q = { ignoreVary: true }
 const tag = (b) => '<meta name="mfc-build" content="' + b + '"'
 
@@ -54,7 +54,7 @@ async function page(event, url) {
   let shell = null
   try { shell = (await (await caches.open(SHELL)).match(BASE, Q)) || null } catch (e) { /* sin caché */ }
   const have = shell ? shell.headers.get('x-mfc-build') || '' : ''
-  const net = fetch(event.request)
+  const net = fetch(event.request, { cache: 'no-store' })
   // la página recién descargada se aparta hasta que el juego arranque bien con ella (ver promote)
   event.waitUntil(net.then((res) => {
     if (!res.ok || res.type !== 'basic' || res.redirected) return
