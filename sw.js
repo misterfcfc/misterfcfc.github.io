@@ -16,11 +16,11 @@
 const SHELL = 'mfc-shell-v1' // index.html de la última versión que arrancó bien (clave: la dirección del juego)
 const NEXT = 'mfc-next-v1' // index.html recién descargado que todavía no ha arrancado
 const DATA = 'mfc-data-v1' // data/…?v=<huella>
-const STATIC = 'mfc-static-v2' // manifiesto e iconos
+const STATIC = 'mfc-static-v3' // manifiesto e iconos
 const KEEP = [SHELL, NEXT, DATA, STATIC]
 const BASE = new URL('./', self.location.href).href
 const BASE_PATH = new URL(BASE).pathname
-const STATICS = ['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'].map((u) => new URL(u, BASE).href)
+const STATICS = ['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/pixeleven-icon-192.png', 'icons/pixeleven-icon-512.png', 'icons/pixeleven-maskable-512.png', 'icons/pixeleven-apple-touch-icon.png'].map((u) => new URL(u, BASE).href)
 const WAIT = 4000 // espera normal a la red antes de abrir la copia guardada
 const WAIT_UPDATE = 15000 // al pulsar «Actualizar» («?v=<otra versión>»)
 const Q = { ignoreVary: true }
