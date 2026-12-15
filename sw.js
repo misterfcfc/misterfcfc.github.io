@@ -1,4 +1,4 @@
-// Míster FC · service worker: el juego se puede abrir y jugar SIN INTERNET (icono en la pantalla de inicio, acceso
+// Pixeleven · service worker: el juego se puede abrir y jugar SIN INTERNET (icono en la pantalla de inicio, acceso
 // directo o la propia web), con la última versión que arrancó bien en ese móvil.
 //
 //  · index.html: primero la red (así llegan las versiones nuevas). Sin conexión, o si el servidor no contesta en 4 s,
@@ -16,7 +16,7 @@
 const SHELL = 'mfc-shell-v1' // index.html de la última versión que arrancó bien (clave: la dirección del juego)
 const NEXT = 'mfc-next-v1' // index.html recién descargado que todavía no ha arrancado
 const DATA = 'mfc-data-v1' // data/…?v=<huella>
-const STATIC = 'mfc-static-v1' // manifiesto e iconos
+const STATIC = 'mfc-static-v2' // manifiesto e iconos
 const KEEP = [SHELL, NEXT, DATA, STATIC]
 const BASE = new URL('./', self.location.href).href
 const BASE_PATH = new URL(BASE).pathname
@@ -159,10 +159,10 @@ async function promote(m) {
 }
 
 function offline() {
-  const html = '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1310"><title>Míster FC</title></head>' +
+  const html = '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1310"><title>Pixeleven</title></head>' +
     '<body style="margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;box-sizing:border-box;text-align:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0b1310;color:#e6efe9">' +
     '<div style="width:58px;height:58px;border-radius:18px;background:#c8f23a;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 32 32" width="34" height="34"><path d="M8.5 23V10.5l7.5 7.5 7.5-7.5V23" fill="none" stroke="#0b1310" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
-    '<div style="font-size:20px;font-weight:700">Míster FC</div>' +
+    '<div style="font-size:20px;font-weight:700">Pixeleven</div>' +
     '<div style="font-size:14px;color:#93a69b;max-width:300px;line-height:1.5">No hay conexión a internet.<br>Para poder jugar sin internet, abre el juego una vez con conexión: se guarda en el móvil y desde entonces funciona sin wifi.</div>' +
     '<button type="button" onclick="location.reload()" style="margin-top:4px;padding:10px 20px;border-radius:999px;border:0;background:#c8f23a;color:#0b1310;font-weight:700;font-size:14px">Reintentar</button>' +
     '</body></html>'
