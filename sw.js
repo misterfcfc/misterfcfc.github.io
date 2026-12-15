@@ -94,11 +94,20 @@ async function asset(event, req) {
   let cache = null
   let hit = null
   try { cache = await caches.open(STATIC); hit = (await cache.match(req, { ignoreSearch: true, ignoreVary: true })) || null } catch (e) { /* sin caché */ }
-  const net = fetch(req).then((res) => {
+  // El navegador consulta el manifiesto para renovar nombre e icono de la app.
+  // Preferir siempre la red evita servir una identidad antigua desde caché;
+  // si no hay conexión conservamos la copia local.
+  const manifest = new URL(req.url).pathname === BASE_PATH + 'manifest.webmanifest'
+  const net = fetch(req, manifest ? {cache:'no-store'} : undefined).then((res) => {
     if (!cache || !res.ok || res.type !== 'basic') return res
     const copy = res.clone()
     return cache.put(req, copy).then(() => res, () => res)
   })
+  if (manifest) {
+    try { const fresh = await net; if (fresh.ok || !hit) return fresh } catch (e) { /* sin conexión */ }
+    if (hit) return hit
+    throw new Error('Manifiesto no disponible')
+  }
   if (hit) { event.waitUntil(net.catch(() => {})); return hit }
   return net
 }
